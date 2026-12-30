@@ -12,9 +12,10 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /app
 
 # Install only what the package needs to build + run the API extra.
-COPY pyproject.toml README.md ./
+COPY pyproject.toml README.md LICENSE ./
 COPY anchorprune ./anchorprune
 COPY examples ./examples
+COPY configs ./configs
 
 RUN pip install ".[api]"
 

@@ -3,8 +3,8 @@
 ## What this shows
 
 A 20-step coding debugging session. The focus is **context growth**: AnchorPrune
-keeps the composed context below naive full-history while preserving the critical
-security anchor across many steps.
+grows more slowly than full history over the run while preserving critical
+security constraints. Its initial context is larger. The published comparison uses a sliding window of two messages.
 
 ## Command
 
@@ -15,7 +15,7 @@ anchorprune run --input examples/long_run_coding_20_steps/scenario.json
 Compare strategies on this scenario with:
 
 ```bash
-anchorprune benchmark --input examples/long_run_coding_20_steps/scenario.json
+anchorprune benchmark --input examples/long_run_coding_20_steps/scenario.json --window 2
 ```
 
 ## Expected output

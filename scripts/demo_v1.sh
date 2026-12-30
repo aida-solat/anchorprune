@@ -36,7 +36,8 @@ echo "Wrote observational eval (NOT the canonical benchmark) to ${EVAL_OUT}"
 echo
 echo "Demo complete. Optional: start the local-first API with"
 echo "  anchorprune serve --log-format json"
-echo "and the read-only dashboard with"
-echo "  cd dashboard && npm ci && npm run dev"
+echo "then, in a second terminal at the project root:"
+echo "  python3 scripts/demo_run.py"
+echo "  cd dashboard && npm ci && npm run dev -- --hostname 127.0.0.1"
 echo
 echo "Local-first: do not expose the API to the public internet (no auth in v1.0)."

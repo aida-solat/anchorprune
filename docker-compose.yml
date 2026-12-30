@@ -13,7 +13,7 @@ services:
       anchorprune serve --host 0.0.0.0 --port 8000
       --db /data/anchorprune.db --log-format json
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - anchorprune_data:/data
 
@@ -22,9 +22,7 @@ services:
       context: ./dashboard
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
-    environment:
-      NEXT_PUBLIC_ANCHORPRUNE_API_URL: http://localhost:8000
+      - "127.0.0.1:3000:3000"
     depends_on:
       - api
 

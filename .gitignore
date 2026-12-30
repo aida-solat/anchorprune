@@ -11,8 +11,21 @@ dist/
 htmlcov/
 .anchorprune/
 *.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
 dashboard/.next/
 dashboard/node_modules/
 # Observational real-model eval output (v0.8). Never canonical; not committed.
@@ -20,5 +33,8 @@ real_eval_results/
 .venv/
 venv/
 .DS_Store
+.playwright-mcp/
+# The published social preview is the PNG. The retired SVG is kept locally.
+/assets/social-preview.svg
 docs/implementation-spec.md
 docs/rfc.md

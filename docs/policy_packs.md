@@ -132,6 +132,7 @@ Author a YAML file following the schema, then load it from a path:
 
 ```python
 from anchorprune.policy_packs import load_policy_pack
+from anchorprune import AnchorPruneRuntime, MockLLM
 pack = load_policy_pack("my_packs/legal_review.yaml")  # validated on load
 rt = AnchorPruneRuntime.from_policy_pack(llm=MockLLM(), policy_pack=pack)
 ```

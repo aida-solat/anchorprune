@@ -11,7 +11,7 @@ Measure how different agent-memory strategies **govern state** under noisy and a
 ## 2. Methods compared
 
 - **Baseline A — Full history.** Replays all messages every step. Retains everything but governs nothing.
-- **Baseline B — Sliding window.** Keeps only the most recent _N_ messages (default `N=3`, the report below uses the harness default).
+- **Baseline B — Sliding window.** Keeps the most recent messages. This run uses a window of 2.
 - **Baseline C — Simple summary.** Compresses all messages into a short extractive summary each step.
 - **AnchorPrune.** Governs a state graph: anchors, evidence links, conflict edges, milestones, and anchor-aware pruning.
 

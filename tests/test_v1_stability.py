@@ -169,8 +169,7 @@ def test_wheel_install_smoke(tmp_path):
         capture_output=True,
         text=True,
     )
-    if result.returncode != 0:
-        pytest.skip(f"wheel build unavailable: {result.stderr[-300:]}")
+    assert result.returncode == 0, result.stderr
     wheels = list(tmp_path.glob("*.whl"))
     assert wheels, "no wheel produced"
     assert EXPECTED_VERSION in wheels[0].name

@@ -57,10 +57,10 @@ make demo            # or: bash scripts/demo_v1.sh
 ## 6. Commit, tag, push
 
 ```bash
-git add .
-git commit -m "Release AnchorPrune v<version>"
-git tag -f v<version>
-git push origin main --tags
+# After reviewing and committing the intended release changes:
+VERSION=$(python -c 'from anchorprune import __version__; print(__version__)')
+git tag -a "v$VERSION" -m "AnchorPrune v$VERSION"
+git push origin main "v$VERSION"
 ```
 
 ## 7. Post-release sanity

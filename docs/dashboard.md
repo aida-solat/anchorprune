@@ -1,18 +1,6 @@
-# AnchorPrune Dashboard (v0.5)
+# AnchorPrune dashboard
 
-A local, read-only Next.js dashboard for inspecting AnchorPrune governed state.
-It is a **microscope for governed agent state**, not a SaaS shell.
-
-## Purpose
-
-The dashboard visualizes governed state. **It does not perform governance.**
-
-> The dashboard observes governance. It does not perform governance.
->
-> The UI only reads the API. It never prunes, approves anchors, detects
-> conflicts, or edits policy.
-
-It reads the v0.4 FastAPI service over HTTP and renders, for any run:
+Use the read-only dashboard to inspect a run saved by the local FastAPI service. For each run, you can see:
 
 - which anchors were kept (system / domain / runtime)
 - which payloads were quarantined and why
@@ -42,8 +30,7 @@ It reads the v0.4 FastAPI service over HTTP and renders, for any run:
 
 ## State graph
 
-Built with [`@xyflow/react`](https://reactflow.dev). v0.5 uses a simple grouped
-layout (three columns) rather than a force-directed graph:
+The state graph uses three columns. [React Flow](https://reactflow.dev)
 
 - **Column 1 — anchors**, ordered system → domain → runtime, color-coded.
 - **Column 2 — milestones**, linked back to anchors and source blocks.
@@ -79,25 +66,25 @@ Charts are built with [Recharts](https://recharts.org) from
 
 ## Local development
 
-Start the API (v0.4):
+From the repository root, activate the Python environment and start the API.
 
 ```bash
 pip install -e ".[api]"
 anchorprune serve --db .anchorprune/anchorprune.db
-# create some runs, e.g.
-anchorprune run --input examples/supplier/scenario.json
 ```
 
-Start the dashboard:
+In a second terminal at the repository root, create a sample run through the API, then start the dashboard.
 
 ```bash
+python3 scripts/demo_run.py
 cd dashboard
-npm install
-npm run dev
-# open http://localhost:3000
+npm ci
+npm run dev -- --hostname 127.0.0.1
 ```
 
-Point the dashboard at a non-default API URL:
+Open the run URL printed by the script. The CLI's `anchorprune run` command saves local JSON files, while the dashboard lists runs in the API's SQLite database. [Demo walkthrough](demo.md)
+
+To point the dashboard at a different API, set this in `dashboard/.env.local` before starting or building the dashboard.
 
 ```bash
 NEXT_PUBLIC_ANCHORPRUNE_API_URL=http://127.0.0.1:8000
@@ -111,10 +98,24 @@ npm run build
 npm run lint
 ```
 
+## Run with Docker Compose
+
+With ports 3000 and 8000 available, start both services from the repository root.
+
+```bash
+docker compose up --build -d
+```
+
+Once the [health endpoint](http://127.0.0.1:8000/health) reports `ok`, run
+`python3 scripts/demo_run.py` on the host. Open the dashboard URL it prints.
+Compose publishes both ports on loopback and keeps SQLite in its named
+`anchorprune_data` volume. Use `docker compose down` to stop the stack and
+retain the demo runs for another session.
+
 ## Limitations
 
 - **Read-only** — no mutation of governed state from the UI.
 - **No auth, no RBAC, no multi-tenancy** — local-first only.
 - **Not a SaaS product** — no billing, user management, or cloud deployment.
 - The composed prompt is produced server-side and is not exposed by the
-  read-only API in v0.5, so there is no "context preview" tab.
+  dashboard API. The terminal integration example prints the composed prompt.

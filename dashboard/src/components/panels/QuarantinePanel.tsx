@@ -61,8 +61,7 @@ export function QuarantinePanel({
               </div>
               <p className="text-sm text-ink">{b.content}</p>
               <p className="mt-2 text-xs text-muted">
-                Downstream action blocked: this block is excluded from the
-                composed context. Added {formatDate(b.created_at)}.
+                Excluded from the composed context. Added {formatDate(b.created_at)}.
               </p>
             </Card>
           ))}

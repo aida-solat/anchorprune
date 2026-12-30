@@ -19,8 +19,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install (dev + api)
-        run: python -m pip install -e ".[dev,api]"
+      - name: Install test, API and packaging dependencies
+        run: python -m pip install -e ".[dev,api,build]"
 
       - name: Lint (ruff)
         run: ruff check .
@@ -53,7 +53,9 @@ jobs:
         run: |
           python -m venv /tmp/wheeltest
           /tmp/wheeltest/bin/pip install dist/*.whl
-          /tmp/wheeltest/bin/python -c "import anchorprune; print(anchorprune.__version__)"
+          cd /tmp
+          /tmp/wheeltest/bin/anchorprune pack --window 2 --out /tmp/wheelbench
+          diff -qr "$GITHUB_WORKSPACE/benchmarks" /tmp/wheelbench
 
   dashboard:
     runs-on: ubuntu-latest
@@ -68,10 +70,7 @@ jobs:
           cache: npm
           cache-dependency-path: dashboard/package-lock.json
       - name: Install
-        # Use install (not ci): optional native deps (@emnapi/*) resolve
-        # per-platform, so a macOS-generated lockfile can mismatch the Linux
-        # runner under the strict `npm ci` match.
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npm run typecheck
       - name: Build

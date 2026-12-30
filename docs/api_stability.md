@@ -16,11 +16,11 @@ from anchorprune import AnchorPruneRuntime, MockLLM
 ```
 
 - `AnchorPruneRuntime(llm, *, domain_profile=..., anchor_extractor=..., compressor=...)`
-- `AnchorPruneRuntime.from_policy_pack(name, *, llm=...)` — build a runtime governed by a policy pack.
+- `AnchorPruneRuntime.from_policy_pack(policy_pack="contract_review", llm=MockLLM())` builds a runtime governed by a policy pack.
 - `AnchorPruneRuntime.create_run(*, goal, system_anchors=...)`
 - `AnchorPruneRuntime.add_payload(...)` / `AnchorPruneRuntime.add_tool_output(...)`
-- `AnchorPruneRuntime.govern_and_compose(instruction, output_schema=None)` — phase 1: govern state and compose the context (no model call).
-- `AnchorPruneRuntime.ingest_model_output(...)` — phase 2: observe the model's output and update state.
+- `composition = runtime.govern_and_compose(instruction, output_schema=None)` governs state and composes the context.
+- `runtime.ingest_model_output(model_output, composition=composition)` records the model response and updates state.
 - `AnchorPruneRuntime.run_step(instruction, output_schema=None)` — convenience: govern + compose + model call + ingest.
 
 `StepResult` and the governed-state models (`Anchor`, `PayloadBlock`,

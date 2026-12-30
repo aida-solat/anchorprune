@@ -31,8 +31,7 @@ def _build_wheel(out_dir: Path) -> Path:
         capture_output=True,
         text=True,
     )
-    if result.returncode != 0:
-        pytest.skip(f"wheel build unavailable: {result.stderr[-500:]}")
+    assert result.returncode == 0, result.stderr
     wheels = list(out_dir.glob("*.whl"))
     assert wheels, "no wheel produced"
     return wheels[0]
@@ -63,13 +62,17 @@ def test_wheel_excludes_local_and_generated_artifacts(tmp_path):
         assert not any(forbidden in n for n in names), forbidden
 
 
-def test_wheel_ships_new_v09_packages(tmp_path):
+def test_wheel_ships_runtime_packages_and_benchmark_scenarios(tmp_path):
+    from anchorprune.benchmark.pack import DEFAULT_SCENARIOS, LONG_RUN_SCENARIOS
+
     wheel = _build_wheel(tmp_path)
     with zipfile.ZipFile(wheel) as zf:
         names = zf.namelist()
     assert any(n.endswith("anchorprune/errors.py") for n in names)
     assert any("anchorprune/observability/" in n for n in names)
     assert any("anchorprune/evals/" in n for n in names)
+    for scenario in (*DEFAULT_SCENARIOS, *LONG_RUN_SCENARIOS):
+        assert any(n.endswith(f"/share/anchorprune/examples/{scenario}/scenario.json") for n in names)
 
 
 def test_real_eval_outputs_gitignored():

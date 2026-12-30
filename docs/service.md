@@ -1,4 +1,4 @@
-# AnchorPrune Service (v0.4)
+# AnchorPrune API service
 
 v0.4 adds a **local-first** FastAPI service and SQLite persistence around the
 existing governed-state runtime. It lets runs be created, stepped, inspected,
@@ -11,8 +11,7 @@ The service is a **shell** around the runtime. It does not redefine the method:
 > No governance logic in routes. No pruning logic in storage. No model logic in
 > routes.
 
-What v0.4 deliberately does **not** include: a UI, authentication/RBAC,
-multi-tenancy, Postgres, background workers, or cloud deployment.
+The [read-only dashboard](dashboard.md) is a separate HTTP client. The service uses a local SQLite database and has no authentication.
 
 ## Install & run
 
@@ -29,7 +28,7 @@ AnchorPrune core works without the `[api]` extra; only `anchorprune serve` and
 ## Architecture
 
 ```
-Client / CLI / future UI
+API client / dashboard
         |
    FastAPI routes        (anchorprune/api/routes/*)  -- HTTP only
         |
@@ -110,9 +109,9 @@ it is under the CLI — governance is preserved end-to-end through the service.
 
 The service uses the same config system as the CLI. `config_name` on a run
 resolves to `configs/<name>.yaml` (falling back to the deterministic mock
-pipeline). `configs/service.mock.yaml` is the shipped default and keeps
-`deterministic_benchmark_mode: true`, so the API cannot introduce a real model,
-randomness, or network calls.
+pipeline). The demo requests `mock`, which uses heuristic components and the
+local mock model. The repository also includes `configs/service.mock.yaml` as
+an explicit service configuration with deterministic mode enabled.
 
 ## Relationship to the benchmark
 

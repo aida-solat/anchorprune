@@ -7,6 +7,7 @@ Runs the full set of benchmark scenarios and writes ``benchmark_report.md`` and
 from __future__ import annotations
 
 import json
+from importlib.metadata import distribution
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -18,8 +19,19 @@ from anchorprune.benchmark.report import (
 )
 from anchorprune.scenario import load_scenario
 
-# Repo-relative default scenario set (Benchmark Pack v0.1, short adversarial).
-_EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+
+def _examples_dir() -> Path:
+    root = Path(__file__).resolve().parents[2]
+    if (root / "pyproject.toml").is_file() and (root / "examples").is_dir():
+        return root / "examples"
+    # Wheel data files may live under a virtualenv or a user installation prefix.
+    for file in distribution("anchorprune").files or ():
+        if file.parts[-5:] == ("share", "anchorprune", "examples", "supplier", "scenario.json"):
+            return Path(file.locate()).parents[1]
+    raise FileNotFoundError("The installed AnchorPrune benchmark scenarios are missing.")
+
+
+_EXAMPLES = _examples_dir()
 DEFAULT_SCENARIOS: Dict[str, Path] = {
     "supplier": _EXAMPLES / "supplier" / "scenario.json",
     "coding_agent": _EXAMPLES / "coding_agent" / "scenario.json",
@@ -93,7 +105,7 @@ def write_pack(
     csv_path = out_dir / "long_run_results.csv"
 
     report_path.write_text(
-        build_full_report(short_pack, long_pack, packs_info), encoding="utf-8"
+        build_full_report(short_pack, long_pack, packs_info, window=window), encoding="utf-8"
     )
     results_path.write_text(
         json.dumps(build_full_results(short_pack, long_pack, packs_info), indent=2),

@@ -33,7 +33,7 @@ export default function RunsPage() {
       ) : !data || data.length === 0 ? (
         <EmptyState
           title="No runs yet"
-          hint="Create one via the API or CLI: `anchorprune run --input examples/supplier/scenario.json`, then refresh."
+          hint="Run `python3 scripts/demo_run.py` from the project root to create a sample run through the local API, then refresh."
         />
       ) : (
         <RunsTable runs={data} />

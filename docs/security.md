@@ -1,14 +1,13 @@
-# Security & safety notes (v0.9)
+# Security and local deployment
 
-This is **not** a full security audit. It documents the local-first security
-posture of AnchorPrune v0.9 and the basic safety guarantees the codebase upholds.
+These notes describe the local API, the dashboard and the data stored on disk.
 
 ## The one rule that matters most
 
-> **Do not expose the AnchorPrune v0.9 API service directly to the public internet.**
+> **Do not expose the AnchorPrune API service directly to the public internet.**
 
-The service has **no authentication, no authorization, and no multi-tenancy** in
-v0.9. It is designed for local or trusted-network use (a developer machine, a
+The service has **no authentication, no authorization, and no multi-tenancy**.
+It is designed for local or trusted-network use (a developer machine, a
 private VPC, behind your own authenticated gateway). Binding it to a public
 interface would expose run data and management endpoints to anyone.
 
@@ -18,10 +17,9 @@ interface would expose run data and management endpoints to anyone.
   keys (`api_key`, `authorization`, `token`, `secret`, `password`, …) and
   truncates long metadata strings, so full provider outputs are not logged by
   default. See `anchorprune/observability/logging.py`.
-- **Provider keys are read from the environment only** (`OPENAI_API_KEY`,
-  `ANTHROPIC_API_KEY`). Keys are never written to config files, never logged,
-  and never persisted to the database. Use `.env` (gitignored) locally; see
-  `.env.example`.
+- **Provider credentials** for the example adapters come from `OPENAI_API_KEY`
+  or `ANTHROPIC_API_KEY`. Keep credentials out of prompts and payloads.
+  Run snapshots store payload text, including quarantined content, in SQLite.
 
 ## Data & storage
 

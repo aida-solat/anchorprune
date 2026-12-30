@@ -102,6 +102,7 @@ def test_write_pack_outputs(tmp_path):
     assert set(data["long_run_scenarios"]) == set(LONG_RUN_SCENARIOS)
 
     md = report.read_text(encoding="utf-8")
+    assert "This run uses a window of 2." in md
     assert "Benchmark Pack v0.1" in md
     assert "Long-Run Benchmark Pack v0.2" in md
     assert "coding_agent" in md

@@ -18,8 +18,8 @@ evaluation is observational.
 
 ## Start here
 
-- [`../README.md`](../README.md) — what AnchorPrune is, what it is not,
-  quickstart, and the roadmap to v1.0.
+- [Project overview and quickstart](../README.md) — install the runtime and start the local dashboard.
+- [Three-minute walkthrough](demo.md) — rehearse the coding-agent example, inspect a false positive, and reproduce the benchmark comparison.
 - [`method.md`](method.md) — the central technical claim and how governed
   anchored state pruning differs from summarization.
 - [`architecture.md`](architecture.md) — component-by-component design.

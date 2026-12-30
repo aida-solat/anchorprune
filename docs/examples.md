@@ -18,7 +18,7 @@ are deterministic and offline unless explicitly noted.
 
 | Example | Shows | Command |
 |---|---|---|
-| [`long_run_coding_20_steps/`](../examples/long_run_coding_20_steps/) | 20-step coding run; context stays below full-history | `anchorprune run --input examples/long_run_coding_20_steps/scenario.json` |
+| [`long_run_coding_20_steps/`](../examples/long_run_coding_20_steps/) | 20-step coding run with slower context growth than full history | `anchorprune run --input examples/long_run_coding_20_steps/scenario.json` |
 | [`long_run_contract_15_steps/`](../examples/long_run_contract_15_steps/) | 15-step contract run | `anchorprune run --input examples/long_run_contract_15_steps/scenario.json` |
 | [`long_run_procurement_10_steps/`](../examples/long_run_procurement_10_steps/) | 10-step procurement run | `anchorprune run --input examples/long_run_procurement_10_steps/scenario.json` |
 

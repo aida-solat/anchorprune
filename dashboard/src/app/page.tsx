@@ -52,8 +52,8 @@ export default function HomePage() {
           <p className="mb-2 font-medium text-ink">Start the API first</p>
           <pre className="overflow-x-auto rounded-lg bg-bg p-3 text-xs text-ink">
             {`anchorprune serve --db .anchorprune/anchorprune.db
-# then create a run, e.g.
-anchorprune run --input examples/supplier/scenario.json`}
+# in another terminal, from the project root
+python3 scripts/demo_run.py`}
           </pre>
           <p className="mt-2">
             Override the API URL with{" "}

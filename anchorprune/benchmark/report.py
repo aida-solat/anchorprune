@@ -141,6 +141,8 @@ def _headline(pack: Dict[str, Dict[str, BenchmarkResult]]) -> List[str]:
 def build_markdown(
     pack: Dict[str, Dict[str, BenchmarkResult]],
     scenario_packs: Optional[Dict[str, Optional[dict]]] = None,
+    *,
+    window: Optional[int] = None,
 ) -> str:
     lines: List[str] = [
         "# AnchorPrune Benchmark Pack v0.1",
@@ -166,8 +168,8 @@ def build_markdown(
         "",
         "- **Baseline A — Full history.** Replays all messages every step. Retains "
         "everything but governs nothing.",
-        "- **Baseline B — Sliding window.** Keeps only the most recent _N_ messages "
-        "(default `N=3`, the report below uses the harness default).",
+        "- **Baseline B — Sliding window.** Keeps the most recent messages."
+        + (f" This run uses a window of {window}." if window is not None else ""),
         "- **Baseline C — Simple summary.** Compresses all messages into a short "
         "extractive summary each step.",
         "- **AnchorPrune.** Governs a state graph: anchors, evidence links, "
@@ -435,11 +437,13 @@ def build_full_report(
     short_pack: Dict[str, Dict[str, BenchmarkResult]],
     long_pack: Dict[str, Dict[str, BenchmarkResult]],
     scenario_packs: Optional[Dict[str, Optional[dict]]] = None,
+    *,
+    window: Optional[int] = None,
 ) -> str:
     """Combined report: Part 1 (v0.1 short) + Part 2 (v0.2 long-run)."""
 
     return (
-        build_markdown(short_pack, scenario_packs)
+        build_markdown(short_pack, scenario_packs, window=window)
         + "\n\n---\n\n"
         + build_long_run_markdown(long_pack)
     )

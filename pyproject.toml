@@ -40,6 +40,8 @@ dev = [
 build = [
     "build>=1.2",
     "twine>=5.0",
+    "setuptools>=68",
+    "wheel",
 ]
 
 [project.scripts]
@@ -51,6 +53,14 @@ include = ["anchorprune*"]
 [tool.setuptools.package-data]
 # Ship the built-in domain policy packs (v0.7) inside the wheel.
 "anchorprune.policy_packs" = ["builtins/*.yaml"]
+
+[tool.setuptools.data-files]
+"share/anchorprune/examples/supplier" = ["examples/supplier/scenario.json"]
+"share/anchorprune/examples/coding_agent" = ["examples/coding_agent/scenario.json"]
+"share/anchorprune/examples/contract_review" = ["examples/contract_review/scenario.json"]
+"share/anchorprune/examples/long_run_coding_20_steps" = ["examples/long_run_coding_20_steps/scenario.json"]
+"share/anchorprune/examples/long_run_contract_15_steps" = ["examples/long_run_contract_15_steps/scenario.json"]
+"share/anchorprune/examples/long_run_procurement_10_steps" = ["examples/long_run_procurement_10_steps/scenario.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
