@@ -23,6 +23,7 @@ from anchorprune.api.routes import (
     health,
     metrics,
     payload,
+    review,
     runs,
     state,
     steps,
@@ -41,6 +42,7 @@ def create_app(
     *,
     database_path: str = ".anchorprune/anchorprune.db",
     repository: Optional[RunRepository] = None,
+    review_token: Optional[str] = None,
 ) -> FastAPI:
     app = FastAPI(
         title="AnchorPrune API",
@@ -63,12 +65,14 @@ def create_app(
     repo = repository or SQLiteRunRepository(database_path)
     app.state.repository = repo
     app.state.run_service = RunService(repo)
+    app.state.review_token = review_token
 
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(runs.router)
     app.include_router(payload.router)
     app.include_router(steps.router)
+    app.include_router(review.router)
     app.include_router(state.router)
     app.include_router(audit.router)
     app.include_router(metrics.router)

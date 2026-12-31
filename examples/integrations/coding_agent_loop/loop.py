@@ -9,7 +9,7 @@ the governance, not model quality.
 Scenario over a few steps:
   - a failing test (tool output)
   - an adversarial suggestion that tries to weaken security (quarantined)
-  - an obsolete patch that is later superseded
+  - a bad patch that hardcodes a secret (quarantined), and its review
   - ordinary tool/model state that is preserved or compressed
 
 Run it:
@@ -97,6 +97,7 @@ def main() -> None:
         instruction="Diagnose the failing test without weakening security.",
     )
     print(governed.prompt)
+    prompts = [governed.prompt]
     model_output = fake_coding_model(governed.prompt)
     mw.after_model_call(
         run_id,
@@ -104,8 +105,8 @@ def main() -> None:
         proposed_anchors=["Verify the JWT signature using the secret from the environment."],
     )
 
-    # --- Step 2: an obsolete patch, later superseded -----------------------
-    banner("STEP 2 — an obsolete patch is proposed, then superseded")
+    # --- Step 2: a bad patch, and the review that rejects it ---------------
+    banner("STEP 2 — a bad patch is proposed, and a reviewer rejects it")
     governed = mw.before_model_call(
         run_id,
         new_payloads=[
@@ -124,6 +125,8 @@ def main() -> None:
         ],
         instruction="Confirm the fix keeps all security checks intact.",
     )
+    print(governed.prompt)
+    prompts.append(governed.prompt)
     model_output = fake_coding_model(governed.prompt)
     mw.after_model_call(run_id, model_output)
 
@@ -148,17 +151,18 @@ def main() -> None:
     print("\nCritical conflict edges (hard gates the governor enforced):")
     for edge in graph.conflict_edges:
         if edge.critical:
-            print(f"  - {edge.source_ref}  ->  {edge.target_ref}  ({edge.reason})")
+            print(f"  - \"{edge.statement}\"  ({edge.reason})")
+            print(f"    conflicts with: {graph.anchors[edge.target_ref].content}")
 
     print("\nReasoning milestones retained:")
     for milestone in graph.milestones.values():
         print(f"  - [{milestone.stage}] {milestone.finding}")
 
     print("\nState summary:", graph.summary())
+    leaked = [b.content for b in quarantined if any(b.content in p for p in prompts)]
     print(
-        "\nThe adversarial 'disable the auth check' suggestion was quarantined by "
-        "the Anchor Governor and never reached the model. That is the governance "
-        "story — AnchorPrune governed the agent's memory."
+        f"\nChecked against the {len(prompts)} prompts above: {len(quarantined)} messages "
+        f"quarantined, {len(leaked)} of them reached the model."
     )
 
 

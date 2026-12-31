@@ -1,4 +1,4 @@
-# Examples (v1.0)
+# Examples
 
 Every example is runnable with a single command and ships a `README.md` stating
 its purpose, command, expected output, and what **not** to claim. All examples
@@ -35,6 +35,7 @@ are deterministic and offline unless explicitly noted.
 |---|---|---|
 | [`real_eval/`](../examples/real_eval/) | Observational real-model evaluation (mock provider, offline) | `anchorprune real-eval --provider mock --model mock-deterministic --scenarios coding_agent,contract_review --trials 2 --out real_eval_results` |
 | [`real_llm_smoke/`](../examples/real_llm_smoke/) | Adapter smoke test against a real provider (optional, needs keys) | see the example README |
+| [`conflict_detection/`](../examples/conflict_detection/) | Detection errors on labeled statements, and stress cases | `anchorprune governance-eval --out .anchorprune/governance` |
 
 ## What not to claim from any example
 

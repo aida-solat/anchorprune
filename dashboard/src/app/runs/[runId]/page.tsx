@@ -45,7 +45,13 @@ export default function RunDetailPage({
   };
 
   const s = state.data;
-  const liveBlocks = s?.payload_blocks.filter((b) => b.pruning_state !== "evicted") ?? [];
+  // Only active and compressed blocks can reach the model.
+  const liveBlocks =
+    s?.payload_blocks.filter(
+      (b) => !b.quarantined && ["active", "compressed"].includes(b.pruning_state),
+    ) ?? [];
+  const activeMilestones = s?.milestones.filter((m) => m.active !== false).length ?? 0;
+  const activeAnchors = s?.anchors.filter((a) => a.status === "approved").length ?? 0;
   const quarantinedCount =
     s?.payload_blocks.filter((b) => b.pruning_state === "quarantined" || b.quarantined)
       .length ?? 0;
@@ -92,14 +98,14 @@ export default function RunDetailPage({
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <StatCard label="Anchors" value={num(s?.anchors.length ?? 0)} />
+        <StatCard label="Active anchors" value={num(activeAnchors)} />
         <StatCard label="Payload (live)" value={num(liveBlocks.length)} />
         <StatCard
           label="Quarantined"
           value={num(quarantinedCount)}
           tone={quarantinedCount > 0 ? "danger" : "default"}
         />
-        <StatCard label="Milestones" value={num(s?.milestones.length ?? 0)} tone="ok" />
+        <StatCard label="Active milestones" value={num(activeMilestones)} tone="ok" />
         <StatCard
           label="Input tokens"
           value={num(metrics.data?.summary.total_input_tokens ?? 0)}
@@ -127,7 +133,7 @@ export default function RunDetailPage({
           </TabPanel>
           <TabPanel when="quarantine" active={tab}>
             {s ? (
-              <QuarantinePanel blocks={s.payload_blocks} conflicts={s.conflict_edges} />
+              <QuarantinePanel anchors={s.anchors} blocks={s.payload_blocks} conflicts={s.conflict_edges} />
             ) : null}
           </TabPanel>
           <TabPanel when="milestones" active={tab}>

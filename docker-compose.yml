@@ -14,6 +14,9 @@ services:
       --db /data/anchorprune.db --log-format json
     ports:
       - "127.0.0.1:8000:8000"
+    environment:
+      # Leave unset to keep the review endpoints disabled.
+      ANCHORPRUNE_REVIEW_TOKEN: ${ANCHORPRUNE_REVIEW_TOKEN:-}
     volumes:
       - anchorprune_data:/data
 

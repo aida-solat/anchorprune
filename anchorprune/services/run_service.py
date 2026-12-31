@@ -4,19 +4,33 @@ This is the seam between HTTP and the runtime. Routes call these methods and do
 nothing else; all persistence and runtime wiring lives here. Crucially, this
 service contains **no** governance, pruning, or model logic — it delegates every
 such decision to :class:`AnchorPruneRuntime`.
+
+A change is computed on a runtime rebuilt from the stored snapshot, then written
+in one transaction: state, audit events, metrics, and the run's version. If the
+run changed in between, nothing is written and the caller gets
+:class:`ConcurrencyConflictError` (HTTP 409) and can retry on the new state.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any, Dict, List, Optional
 
 from anchorprune.blocks.models import PayloadBlockType
+from anchorprune.core.audit import AuditEventType
 from anchorprune.core.runtime import AnchorPruneRuntime, StepResult
-from anchorprune.errors import NotFoundError
+from anchorprune.errors import (
+    ConcurrencyConflictError,
+    ContextBudgetExceededError,
+    IdempotencyKeyReusedError,
+    NotFoundError,
+)
 from anchorprune.services.runtime_service import RuntimeService
 from anchorprune.storage.base import RunRepository
 from anchorprune.storage.models import (
     AuditEventRecord,
+    IdempotencyRecord,
     RunRecord,
     StateSnapshotRecord,
     StepMetricsRecord,
@@ -24,6 +38,26 @@ from anchorprune.storage.models import (
     now_iso,
 )
 from anchorprune.storage.serialization import serialize_runtime
+
+# Idempotency keys of create requests share one scope; others use the run id.
+_CREATE_SCOPE = "create_run"
+
+
+def _request_hash(*parts: Any) -> str:
+    text = json.dumps(parts, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _version_conflict(run_id: str, expected: int, current: int) -> ConcurrencyConflictError:
+    return ConcurrencyConflictError(
+        f"Run '{run_id}' changed since it was read. Nothing was written; "
+        "read it again and retry.",
+        details={
+            "run_id": run_id,
+            "expected_version": expected,
+            "current_version": current,
+        },
+    )
 
 
 class RunNotFoundError(NotFoundError):
@@ -57,7 +91,14 @@ class RunService:
         config_name: str = "mock",
         system_anchors: Optional[List[Dict[str, Any]]] = None,
         metadata: Optional[Dict[str, Any]] = None,
+        idempotency_key: Optional[str] = None,
     ) -> RunRecord:
+        request = _request_hash(
+            "create_run", goal, domain, config_name, system_anchors or [], metadata or {}
+        )
+        stored = self._replay(_CREATE_SCOPE, idempotency_key, request)
+        if stored is not None:
+            return self.get_run(stored["run_id"])
         runtime = self.runtimes.build_new(domain=domain, config_name=config_name)
         runtime.create_run(goal=goal, system_anchors=system_anchors or [])
 
@@ -69,9 +110,16 @@ class RunService:
             config_name=config_name,
             metadata=metadata or {},
         )
-        self.repo.create_run(run)
-        self._persist_runtime(runtime, status=None)
-        return run
+        with self.repo.transaction():
+            # Checked again under the write lock: a twin request may have won.
+            stored = self._replay(_CREATE_SCOPE, idempotency_key, request)
+            if stored is None:
+                self.repo.create_run(run)
+                self._write_state(runtime)
+                self._remember(
+                    _CREATE_SCOPE, idempotency_key, run.id, request, {"run_id": run.id}
+                )
+        return run if stored is None else self.get_run(stored["run_id"])
 
     def get_run(self, run_id: str) -> RunRecord:
         run = self.repo.get_run(run_id)
@@ -101,7 +149,16 @@ class RunService:
         content: str,
         decision_impact: float = 0.0,
         metadata: Optional[Dict[str, Any]] = None,
+        idempotency_key: Optional[str] = None,
+        expected_version: Optional[int] = None,
     ) -> str:
+        request = _request_hash(
+            "add_payload", block_type, content, decision_impact, metadata or {}
+        )
+        stored = self._replay(run_id, idempotency_key, request)
+        if stored is not None:
+            return stored["payload_block_id"]
+        run = self._expect(run_id, expected_version)
         runtime = self._load_runtime(run_id)
         block = runtime.add_payload(
             content,
@@ -109,18 +166,43 @@ class RunService:
             decision_impact=decision_impact,
             metadata=metadata,
         )
-        self._persist_runtime(runtime, status="active")
+        with self.repo.transaction():
+            self._commit_state(run, runtime, status="active")
+            self._remember(
+                run_id, idempotency_key, run_id, request, {"payload_block_id": block.id}
+            )
         return block.id
 
-    def run_step(self, run_id: str, *, instruction: str) -> Dict[str, Any]:
+    def run_step(
+        self,
+        run_id: str,
+        *,
+        instruction: str,
+        idempotency_key: Optional[str] = None,
+        expected_version: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        request = _request_hash("run_step", instruction)
+        stored = self._replay(run_id, idempotency_key, request)
+        if stored is not None:
+            return stored
+        run = self._expect(run_id, expected_version)
         runtime = self._load_runtime(run_id)
-        result: StepResult = runtime.run_step(instruction)
-        self._persist_runtime(runtime, status="active")
-        self._persist_step_metrics(run_id, result)
-        step_number = result.step_index + 1
-        return {
+        try:
+            result: StepResult = runtime.run_step(instruction)
+        except ContextBudgetExceededError:
+            # The step did not happen, so its state is discarded. Why it was
+            # refused is still worth keeping.
+            self.repo.add_audit_events(
+                [
+                    record
+                    for record in self._audit_records(run_id, runtime)
+                    if record.event_type == AuditEventType.BUDGET_EXCEEDED.value
+                ]
+            )
+            raise
+        response = {
             "run_id": run_id,
-            "step_id": f"step_{step_number:03d}",
+            "step_id": f"step_{result.step_index + 1:03d}",
             "step_index": result.step_index,
             "model_output": result.model_output,
             "state_summary": result.state_summary,
@@ -129,7 +211,42 @@ class RunService:
                 "input_tokens": result.input_tokens,
                 "output_tokens": result.output_tokens,
             },
+            "state_version": run.state_version + 1,
         }
+        with self.repo.transaction():
+            self._commit_state(run, runtime, status="active")
+            self._persist_step_metrics(run_id, result)
+            self._remember(run_id, idempotency_key, run_id, request, response)
+        return response
+
+    # ---- review and completion --------------------------------------------
+
+    def review_anchor(
+        self, run_id: str, anchor_id: str, *, approve: bool, reviewer: str, note: str = ""
+    ) -> Dict[str, Any]:
+        run = self.get_run(run_id)
+        runtime = self._load_runtime(run_id)
+        anchor = runtime.review_anchor(
+            anchor_id, approve=approve, reviewer=reviewer, note=note
+        )
+        self._commit_state(run, runtime, status=None)
+        return anchor.model_dump(mode="json")
+
+    def release_block(
+        self, run_id: str, block_id: str, *, reviewer: str, note: str = ""
+    ) -> Dict[str, Any]:
+        run = self.get_run(run_id)
+        runtime = self._load_runtime(run_id)
+        block = runtime.release_block(block_id, reviewer=reviewer, note=note)
+        self._commit_state(run, runtime, status=None)
+        return block.model_dump(mode="json")
+
+    def complete_run(self, run_id: str) -> RunRecord:
+        run = self.get_run(run_id)
+        runtime = self._load_runtime(run_id)
+        runtime.complete_run()
+        self._commit_state(run, runtime, status="completed")
+        return self.get_run(run_id)
 
     # ---- read models ------------------------------------------------------
 
@@ -220,9 +337,35 @@ class RunService:
             raise RunNotFoundError(run_id)
         return snapshot
 
-    def _persist_runtime(
-        self, runtime: AnchorPruneRuntime, *, status: Optional[str]
+    def _expect(self, run_id: str, expected_version: Optional[int]) -> RunRecord:
+        """Read the run, refusing if the caller has seen an older version of it."""
+
+        run = self.get_run(run_id)
+        if expected_version is not None and run.state_version != expected_version:
+            raise _version_conflict(run_id, expected_version, run.state_version)
+        return run
+
+    def _commit_state(
+        self, run: RunRecord, runtime: AnchorPruneRuntime, *, status: Optional[str]
     ) -> None:
+        """Write a change computed from ``run``, or nothing at all.
+
+        ``run`` must have been read before the snapshot was loaded. A concurrent
+        change then always shows up as a version mismatch.
+        """
+
+        with self.repo.transaction():
+            if not self.repo.advance_version(
+                run.id,
+                expected=run.state_version,
+                status=status,
+                updated_at=now_iso(),
+            ):
+                current = self.get_run(run.id)  # 404 if deleted meanwhile
+                raise _version_conflict(run.id, run.state_version, current.state_version)
+            self._write_state(runtime)
+
+    def _write_state(self, runtime: AnchorPruneRuntime) -> None:
         run_id = runtime.graph.run_id
         self.repo.add_snapshot(
             StateSnapshotRecord(
@@ -233,12 +376,40 @@ class RunService:
             )
         )
         self.repo.add_audit_events(self._audit_records(run_id, runtime))
-        run = self.repo.get_run(run_id)
-        if run is not None:
-            run.updated_at = now_iso()
-            if status is not None:
-                run.status = status
-            self.repo.update_run(run)
+
+    def _replay(
+        self, scope: str, key: Optional[str], request_hash: str
+    ) -> Optional[Dict[str, Any]]:
+        if key is None:
+            return None
+        record = self.repo.get_idempotent(scope, key)
+        if record is None:
+            return None
+        if record.request_hash != request_hash:
+            raise IdempotencyKeyReusedError(
+                "This idempotency key was already used for a different request.",
+                details={"idempotency_key": key},
+            )
+        return record.response
+
+    def _remember(
+        self,
+        scope: str,
+        key: Optional[str],
+        run_id: str,
+        request_hash: str,
+        response: Dict[str, Any],
+    ) -> None:
+        if key is not None:
+            self.repo.add_idempotent(
+                IdempotencyRecord(
+                    scope=scope,
+                    key=key,
+                    run_id=run_id,
+                    request_hash=request_hash,
+                    response=response,
+                )
+            )
 
     def _persist_step_metrics(self, run_id: str, result: StepResult) -> None:
         summary = result.state_summary

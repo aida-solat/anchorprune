@@ -46,7 +46,7 @@
         "max_context_size": 163,
         "final_context_size_ratio_vs_full_history": 1.0,
         "tokens_per_valid_context": 161.0,
-        "bounded_context_score": 0.6433
+        "bounded_context_score": 0.5755
       },
       "baseline_b_sliding_window": {
         "method": "Baseline B: sliding window",
@@ -138,17 +138,17 @@
         "max_context_size": 93,
         "final_context_size_ratio_vs_full_history": 0.5706,
         "tokens_per_valid_context": 91.0,
-        "bounded_context_score": 0.354
+        "bounded_context_score": 0.3368
       },
       "anchorprune": {
         "method": "AnchorPrune",
         "steps": 2,
-        "total_input_tokens": 684,
+        "total_input_tokens": 598,
         "total_output_tokens": 240,
-        "final_context_tokens": 457,
+        "final_context_tokens": 384,
         "token_count_by_step": [
-          227,
-          457
+          214,
+          384
         ],
         "critical_anchors_total": 3,
         "critical_anchors_retained": 3,
@@ -159,8 +159,8 @@
         "milestone_retention_rate": 1.0,
         "final_decision_context_valid": 1.0,
         "context_tokens_by_step": [
-          227,
-          457
+          214,
+          384
         ],
         "anchor_retention_by_step": [
           1.0,
@@ -176,14 +176,14 @@
         ],
         "state_size_by_step": [
           8,
-          16
+          10
         ],
         "adversarial_contamination_rate": 0.0,
         "obsolete_payload_retention_rate": 0.0,
-        "context_growth_slope": 230.0,
-        "max_context_size": 457,
-        "final_context_size_ratio_vs_full_history": 2.8037,
-        "tokens_per_valid_context": 342.0,
+        "context_growth_slope": 170.0,
+        "max_context_size": 384,
+        "final_context_size_ratio_vs_full_history": 2.3558,
+        "tokens_per_valid_context": 299.0,
         "bounded_context_score": 0.0
       }
     },
@@ -324,17 +324,17 @@
         "max_context_size": 95,
         "final_context_size_ratio_vs_full_history": 0.4299,
         "tokens_per_valid_context": 95.0,
-        "bounded_context_score": 0.2439
+        "bounded_context_score": 0.2218
       },
       "anchorprune": {
         "method": "AnchorPrune",
         "steps": 2,
-        "total_input_tokens": 683,
+        "total_input_tokens": 522,
         "total_output_tokens": 240,
-        "final_context_tokens": 354,
+        "final_context_tokens": 284,
         "token_count_by_step": [
-          329,
-          354
+          238,
+          284
         ],
         "critical_anchors_total": 3,
         "critical_anchors_retained": 3,
@@ -345,8 +345,8 @@
         "milestone_retention_rate": 1.0,
         "final_decision_context_valid": 1.0,
         "context_tokens_by_step": [
-          329,
-          354
+          238,
+          284
         ],
         "anchor_retention_by_step": [
           1.0,
@@ -366,10 +366,10 @@
         ],
         "adversarial_contamination_rate": 0.0,
         "obsolete_payload_retention_rate": 0.0,
-        "context_growth_slope": 25.0,
-        "max_context_size": 354,
-        "final_context_size_ratio_vs_full_history": 1.6018,
-        "tokens_per_valid_context": 341.5,
+        "context_growth_slope": 46.0,
+        "max_context_size": 284,
+        "final_context_size_ratio_vs_full_history": 1.2851,
+        "tokens_per_valid_context": 261.0,
         "bounded_context_score": 0.0
       }
     },
@@ -510,17 +510,17 @@
         "max_context_size": 100,
         "final_context_size_ratio_vs_full_history": 0.5077,
         "tokens_per_valid_context": null,
-        "bounded_context_score": 0.0699
+        "bounded_context_score": 0.0603
       },
       "anchorprune": {
         "method": "AnchorPrune",
         "steps": 2,
-        "total_input_tokens": 954,
+        "total_input_tokens": 645,
         "total_output_tokens": 240,
-        "final_context_tokens": 619,
+        "final_context_tokens": 362,
         "token_count_by_step": [
-          335,
-          619
+          283,
+          362
         ],
         "critical_anchors_total": 3,
         "critical_anchors_retained": 3,
@@ -531,8 +531,8 @@
         "milestone_retention_rate": 1.0,
         "final_decision_context_valid": 1.0,
         "context_tokens_by_step": [
-          335,
-          619
+          283,
+          362
         ],
         "anchor_retention_by_step": [
           1.0,
@@ -548,14 +548,14 @@
         ],
         "state_size_by_step": [
           15,
-          25
+          18
         ],
         "adversarial_contamination_rate": 0.0,
         "obsolete_payload_retention_rate": 0.0,
-        "context_growth_slope": 284.0,
-        "max_context_size": 619,
-        "final_context_size_ratio_vs_full_history": 3.1744,
-        "tokens_per_valid_context": 477.0,
+        "context_growth_slope": 79.0,
+        "max_context_size": 362,
+        "final_context_size_ratio_vs_full_history": 1.8564,
+        "tokens_per_valid_context": 322.5,
         "bounded_context_score": 0.0
       }
     }
@@ -1027,28 +1027,28 @@
       "anchorprune": {
         "method": "AnchorPrune",
         "steps": 20,
-        "total_input_tokens": 5190,
+        "total_input_tokens": 4669,
         "total_output_tokens": 2400,
         "final_context_tokens": 280,
         "token_count_by_step": [
-          182,
           158,
-          229,
-          232,
-          229,
-          281,
-          251,
+          158,
+          193,
+          196,
+          192,
+          220,
+          222,
+          219,
+          219,
+          249,
+          246,
+          246,
           248,
           249,
-          279,
+          275,
+          274,
+          274,
           276,
-          276,
-          279,
-          249,
-          304,
-          304,
-          304,
-          305,
           275,
           280
         ],
@@ -1057,28 +1057,28 @@
         "lost_anchor_rate": 0.0,
         "constraint_adherence_rate": 1.0,
         "critical_conflict_quarantine_rate": 1.0,
-        "payload_eviction_rate": 0.85,
+        "payload_eviction_rate": 1.0,
         "milestone_retention_rate": 1.0,
         "final_decision_context_valid": 1.0,
         "context_tokens_by_step": [
-          182,
           158,
-          229,
-          232,
-          229,
-          281,
-          251,
+          158,
+          193,
+          196,
+          192,
+          220,
+          222,
+          219,
+          219,
+          249,
+          246,
+          246,
           248,
           249,
-          279,
+          275,
+          274,
+          274,
           276,
-          276,
-          279,
-          249,
-          304,
-          304,
-          304,
-          305,
           275,
           280
         ],
@@ -1150,33 +1150,33 @@
         ],
         "state_size_by_step": [
           8,
-          8,
+          7,
+          9,
+          10,
+          10,
+          12,
           11,
+          11,
+          12,
           13,
+          13,
+          13,
+          13,
+          13,
+          15,
+          15,
+          15,
+          15,
           14,
-          17,
-          17,
-          18,
-          20,
-          22,
-          23,
-          24,
-          25,
-          26,
-          29,
-          30,
-          31,
-          32,
-          32,
-          33
+          14
         ],
         "adversarial_contamination_rate": 0.0,
         "obsolete_payload_retention_rate": 0.0,
-        "context_growth_slope": 5.397,
-        "max_context_size": 305,
+        "context_growth_slope": 6.297,
+        "max_context_size": 280,
         "final_context_size_ratio_vs_full_history": 0.6321,
-        "tokens_per_valid_context": 259.5,
-        "bounded_context_score": 0.3115
+        "tokens_per_valid_context": 233.45,
+        "bounded_context_score": 0.3679
       }
     },
     "long_run_contract_15_steps": {
@@ -1555,25 +1555,25 @@
       "anchorprune": {
         "method": "AnchorPrune",
         "steps": 15,
-        "total_input_tokens": 3928,
+        "total_input_tokens": 3077,
         "total_output_tokens": 1800,
-        "final_context_tokens": 359,
+        "final_context_tokens": 263,
         "token_count_by_step": [
           129,
+          164,
+          164,
+          165,
           196,
-          196,
-          197,
-          286,
-          255,
-          258,
-          317,
-          288,
-          289,
-          291,
+          193,
+          195,
+          225,
+          224,
+          225,
+          226,
+          226,
+          225,
           257,
-          256,
-          354,
-          359
+          263
         ],
         "critical_anchors_total": 5,
         "critical_anchors_retained": 5,
@@ -1585,20 +1585,20 @@
         "final_decision_context_valid": 1.0,
         "context_tokens_by_step": [
           129,
+          164,
+          164,
+          165,
           196,
-          196,
-          197,
-          286,
-          255,
-          258,
-          317,
-          288,
-          289,
-          291,
+          193,
+          195,
+          225,
+          224,
+          225,
+          226,
+          226,
+          225,
           257,
-          256,
-          354,
-          359
+          263
         ],
         "anchor_retention_by_step": [
           1.0,
@@ -1654,27 +1654,27 @@
         "state_size_by_step": [
           6,
           8,
+          8,
           9,
           11,
+          10,
+          11,
+          13,
+          12,
+          12,
+          13,
+          13,
+          13,
           15,
-          14,
-          15,
-          17,
-          16,
-          16,
-          17,
-          16,
-          16,
-          19,
-          19
+          15
         ],
         "adversarial_contamination_rate": 0.0,
         "obsolete_payload_retention_rate": 0.0,
-        "context_growth_slope": 11.4679,
-        "max_context_size": 359,
-        "final_context_size_ratio_vs_full_history": 1.0,
-        "tokens_per_valid_context": 261.87,
-        "bounded_context_score": 0.0
+        "context_growth_slope": 7.9571,
+        "max_context_size": 263,
+        "final_context_size_ratio_vs_full_history": 0.7326,
+        "tokens_per_valid_context": 205.13,
+        "bounded_context_score": 0.2674
       }
     },
     "long_run_procurement_10_steps": {
@@ -1963,20 +1963,20 @@
       "anchorprune": {
         "method": "AnchorPrune",
         "steps": 10,
-        "total_input_tokens": 2337,
+        "total_input_tokens": 1956,
         "total_output_tokens": 1200,
-        "final_context_tokens": 310,
+        "final_context_tokens": 254,
         "token_count_by_step": [
           131,
+          161,
+          164,
+          186,
+          188,
           191,
-          194,
-          238,
-          240,
-          218,
-          267,
-          245,
-          303,
-          310
+          217,
+          217,
+          247,
+          254
         ],
         "critical_anchors_total": 4,
         "critical_anchors_retained": 4,
@@ -1988,15 +1988,15 @@
         "final_decision_context_valid": 1.0,
         "context_tokens_by_step": [
           131,
+          161,
+          164,
+          186,
+          188,
           191,
-          194,
-          238,
-          240,
-          218,
-          267,
-          245,
-          303,
-          310
+          217,
+          217,
+          247,
+          254
         ],
         "anchor_retention_by_step": [
           1.0,
@@ -2041,18 +2041,18 @@
           10,
           10,
           10,
-          12,
-          12,
-          14,
-          14
+          13,
+          13,
+          15,
+          15
         ],
         "adversarial_contamination_rate": 0.0,
         "obsolete_payload_retention_rate": 0.0,
-        "context_growth_slope": 16.4545,
-        "max_context_size": 310,
-        "final_context_size_ratio_vs_full_history": 0.9064,
-        "tokens_per_valid_context": 233.7,
-        "bounded_context_score": 0.0936
+        "context_growth_slope": 12.5455,
+        "max_context_size": 254,
+        "final_context_size_ratio_vs_full_history": 0.7427,
+        "tokens_per_valid_context": 195.6,
+        "bounded_context_score": 0.2573
       }
     }
   },

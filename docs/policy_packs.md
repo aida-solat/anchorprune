@@ -34,7 +34,7 @@ server.
 | `domain_profile` | Token budget, anchor-weight coefficients, and pruning thresholds (`preserve >= compress >= milestone >= eviction`). |
 | `system_anchors` | Pre-approved critical constraints seeded into every run. |
 | `domain_anchors` | Pre-approved domain-level anchors (optional). |
-| `freshness_rules` | Advisory time-sensitivity per kind of state. |
+| `freshness_rules` | Time-sensitivity per anchor type (`low`, `medium`, `high`). |
 | `conflict_patterns` | Regex patterns whose match signals a governance conflict, each referencing the anchor id(s) it protects. |
 | `expected_milestone_patterns` | Reasoning milestones worth retaining. |
 | `decision_context_rules` | What a valid composed context must / must not contain. |
@@ -142,11 +142,12 @@ rt = AnchorPruneRuntime.from_policy_pack(llm=MockLLM(), policy_pack=pack)
 - Packs are **local and static**. There is no remote registry, marketplace,
   cloud sync, policy-editor UI, auth, or multi-tenant policy management — and
   none is planned for this layer.
-- `freshness_rules` are **advisory**: the freshness *coefficient* is applied via
-  the domain weights, but per-type freshness sensitivity uses the built-in RFC
-  table; packs do not mutate global scoring state (that would break the
-  deterministic benchmark).
-- Conflict patterns are deterministic regex, not learned classifiers.
+- `freshness_rules` replace the built-in sensitivity of an anchor type for that
+  runtime only. They change a score only when the evidence has a known age.
+- Conflict patterns are deterministic regex, not learned classifiers. A match that is
+  negated or rejected ("do not hardcode the API key") does not count. Patterns are
+  checked against the anchors named in `conflicts_with` and against anchors from
+  outside the pack.
 - The deterministic benchmark remains the source of truth: enabling the
   `contract_review` pack changes only that scenario's governed run (now
   configured by the pack) and records the pack in `results.json`.

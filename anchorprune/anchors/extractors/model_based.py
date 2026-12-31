@@ -22,11 +22,8 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from anchorprune.core.state_graph import GovernedStateGraph
     from anchorprune.domains.models import DomainProfile
 
-_MODEL_SOURCES = {
-    AnchorSource.MODEL_SINGLE,
-    AnchorSource.MODEL_CROSS_VALIDATED,
-    AnchorSource.MODEL_GUESS,
-}
+# One model call is one opinion: a model cannot declare itself cross-validated.
+_MODEL_SOURCES = {AnchorSource.MODEL_SINGLE, AnchorSource.MODEL_GUESS}
 
 _SYSTEM = (
     "You extract candidate governance anchors (policies, constraints, security "
@@ -126,6 +123,10 @@ class ModelBasedAnchorExtractor(AnchorExtractor):
             content = str(item.get("content", "")).strip()
             if not content:
                 continue
+            linked = self._link_blocks(content, blocks)
+            # A claimed reference counts only if a source block really carries it.
+            supported = {r for b in blocks if b.id in linked for r in b.evidence_refs}
+            claimed = [str(r) for r in (item.get("evidence_refs") or []) if r]
             candidates.append(
                 CandidateAnchor(
                     content=content,
@@ -134,12 +135,10 @@ class ModelBasedAnchorExtractor(AnchorExtractor):
                     # never claim a trusted/human source and so can never reach
                     # the domain-anchor tier on authority alone.
                     source=_coerce_source(item.get("source")),
-                    evidence_refs=[
-                        str(r) for r in (item.get("evidence_refs") or []) if r
-                    ],
+                    evidence_refs=[r for r in claimed if r in supported],
                     task_relevance=_clamp(item.get("task_relevance"), 0.5),
                     volatility=_clamp(item.get("volatility"), 0.5),
-                    linked_block_ids=self._link_blocks(content, blocks),
+                    linked_block_ids=linked,
                     metadata={"rationale": str(item.get("rationale", ""))[:280]},
                 )
             )

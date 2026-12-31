@@ -8,6 +8,7 @@ pruning, or model logic.
 from anchorprune.storage.base import RunRepository
 from anchorprune.storage.models import (
     AuditEventRecord,
+    IdempotencyRecord,
     RunRecord,
     StateSnapshotRecord,
     StepMetricsRecord,
@@ -25,6 +26,7 @@ __all__ = [
     "RunRecord",
     "StateSnapshotRecord",
     "AuditEventRecord",
+    "IdempotencyRecord",
     "StepMetricsRecord",
     "graph_to_dict",
     "graph_from_dict",

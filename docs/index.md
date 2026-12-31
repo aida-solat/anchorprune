@@ -19,10 +19,12 @@ evaluation is observational.
 ## Start here
 
 - [Project overview and quickstart](../README.md) — install the runtime and start the local dashboard.
-- [Three-minute walkthrough](demo.md) — rehearse the coding-agent example, inspect a false positive, and reproduce the benchmark comparison.
+- [Demo walkthrough](demo.md) — run the coding-agent example, inspect what was held back, and
+  see an override the detector misses.
+- [`audit.md`](audit.md) — findings from the December 2026 audit, with the test for each fix.
 - [`method.md`](method.md) — the central technical claim and how governed
   anchored state pruning differs from summarization.
-- [`architecture.md`](architecture.md) — component-by-component design.
+- [`architecture.md`](architecture.md) — component-by-component design and its trade-offs.
 
 ## Running it
 
@@ -40,6 +42,10 @@ evaluation is observational.
 
 - [`../benchmarks/benchmark_report.md`](../benchmarks/benchmark_report.md) — the
   canonical deterministic benchmark report.
+- [`evaluation/`](evaluation/README.md) — detection errors and stress cases, v1.1.0
+  beside the current code.
+- [`history/benchmarks-v1.1.0/`](history/benchmarks-v1.1.0/README.md) — the benchmark as
+  published with v1.1.0, and why the numbers moved.
 - [`real_model_eval.md`](real_model_eval.md) — the v0.8 observational real-model
   evaluation harness.
 

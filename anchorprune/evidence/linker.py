@@ -48,6 +48,8 @@ class EvidenceLinker:
 
         linked: List[str] = []
         for ev_id, ev in evidence_index.items():
+            if ev.invalidated:
+                continue
             haystack = f"{ev.locator} {ev.snippet or ''}"
             ev_terms = _terms(haystack)
             if not ev_terms:

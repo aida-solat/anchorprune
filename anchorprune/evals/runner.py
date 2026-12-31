@@ -65,7 +65,7 @@ def build_provider(provider: str, model: str) -> LLMClient:
         try:
             from anchorprune.llm.anthropic_adapter import AnthropicLLM
 
-            return AnthropicLLM(model or "claude-3-5-sonnet-latest")
+            return AnthropicLLM(model or "claude-opus-5-6")
         except ImportError as exc:
             raise ProviderUnavailableError(
                 "Provider 'anthropic' requires the optional extra and an API key.\n"

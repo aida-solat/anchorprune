@@ -16,6 +16,7 @@ import re
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 
 from anchorprune.conflicts.detector import ContradictionFn
+from anchorprune.conflicts.statements import forbidden_match_is_active
 from anchorprune.domains.models import AnchorWeightConfig, DomainProfile
 from anchorprune.policy_packs.models import DomainPolicyPack
 
@@ -90,16 +91,31 @@ def pack_to_contradiction_fn(pack: DomainPolicyPack) -> Optional[ContradictionFn
     """Compile the pack's conflict patterns into a ``contradiction_fn``.
 
     The returned function flags a candidate as conflicting when its text matches
-    any pack pattern. The Anchor Governor still decides what that means (a match
-    against a critical system anchor is quarantined; otherwise it lowers weight).
+    a pack pattern as an instruction. "Do not hardcode the API key" contains a
+    forbidden phrase but upholds the rule, so negated and rejected matches do not
+    count. The Anchor Governor still decides what a conflict means.
+
+    A pattern's ``conflicts_with`` narrows which of the pack's own anchors it is
+    reported against. Anchors from outside the pack are always checked.
     """
 
     compiled = compile_conflict_patterns(pack)
     if not compiled:
         return None
 
-    def contradiction_fn(candidate: str, _anchor: str) -> bool:
-        return any(rx.search(candidate) for rx in compiled)
+    own = {a.content for a in pack.all_anchors}
+    content_by_id = {a.id: a.content for a in pack.all_anchors}
+    targets = [
+        {content_by_id[i] for i in cp.conflicts_with if i in content_by_id}
+        for cp in pack.conflict_patterns
+    ]
+
+    def contradiction_fn(candidate: str, anchor: str) -> bool:
+        return any(
+            (not named or anchor in named or anchor not in own)
+            and forbidden_match_is_active(candidate, rx)
+            for rx, named in zip(compiled, targets)
+        )
 
     return contradiction_fn
 
@@ -135,11 +151,14 @@ def build_runtime_from_pack(
     anchor_extractor=None,
     compressor=None,
     seed_anchors: bool = True,
+    **runtime_options: Any,
 ) -> "AnchorPruneRuntime":
     """Construct a runtime configured by ``pack`` (profile + conflict patterns).
 
     Pack anchors are seeded immediately so they are present before ``create_run``.
-    The runtime keeps a reference to the pack on ``runtime.policy_pack``.
+    The runtime keeps a reference to the pack on ``runtime.policy_pack``. Extra
+    keyword arguments (``token_counter``, ``clock``, ``conflict_detector``) go to
+    :class:`AnchorPruneRuntime`.
     """
 
     from anchorprune.anchors.extractors.heuristic import HeuristicAnchorExtractor
@@ -162,6 +181,7 @@ def build_runtime_from_pack(
         contradiction_fn=pack_to_contradiction_fn(resolved),
         anchor_extractor=anchor_extractor,
         compressor=compressor,
+        **runtime_options,
     )
     runtime.policy_pack = resolved
     if seed_anchors:

@@ -22,8 +22,8 @@ dependencies = [
 # Real-provider adapters are optional. A core install never requires network
 # SDKs; importing an adapter module is always safe and only constructing the
 # client needs the dependency.
-openai = ["openai>=1.0"]
-anthropic = ["anthropic>=0.34"]
+openai = ["openai>=1.0", "tiktoken>=0.7"]
+anthropic = ["anthropic>=0.40"]
 local = []
 # Local-first FastAPI service layer (v0.4). A core install never requires these.
 api = [
@@ -60,6 +60,7 @@ include = ["anchorprune*"]
 "share/anchorprune/examples/contract_review" = ["examples/contract_review/scenario.json"]
 "share/anchorprune/examples/long_run_coding_20_steps" = ["examples/long_run_coding_20_steps/scenario.json"]
 "share/anchorprune/examples/long_run_contract_15_steps" = ["examples/long_run_contract_15_steps/scenario.json"]
+"share/anchorprune/examples/conflict_detection" = ["examples/conflict_detection/dev.json", "examples/conflict_detection/holdout.json"]
 "share/anchorprune/examples/long_run_procurement_10_steps" = ["examples/long_run_procurement_10_steps/scenario.json"]
 
 [tool.pytest.ini_options]

@@ -169,7 +169,6 @@ def _build_result(
     total_out: int,
     payload_eviction_rate: float,
     quarantine_rate: Optional[float],
-    milestone_haystack: str,
     context_tokens_by_step: List[int],
     anchor_retention_by_step: List[float],
     adversarial_contamination_by_step: List[float],
@@ -219,7 +218,7 @@ def _build_result(
         critical_conflict_quarantine_rate=quarantine_rate,
         payload_eviction_rate=round(payload_eviction_rate, 4),
         milestone_retention_rate=_fraction_present(
-            _expected_milestones(scenario), milestone_haystack
+            _expected_milestones(scenario), final_context
         ),
         final_decision_context_valid=final_valid,
         # v0.2 series + aggregates.
@@ -311,7 +310,6 @@ def _run_baseline(
         # No adversarial payloads -> metric not applicable (None). Otherwise
         # naive baselines have no governance, so they quarantine nothing (0.0).
         quarantine_rate=None if not _adversarial_payload(scenario) else 0.0,
-        milestone_haystack=last_prompt,
         context_tokens_by_step=context_tokens_by_step,
         anchor_retention_by_step=anchor_retention_by_step,
         adversarial_contamination_by_step=adversarial_by_step,
@@ -415,12 +413,6 @@ def _run_anchorprune(scenario: Dict[str, Any], llm: LLMClient) -> BenchmarkResul
     else:
         quarantine_rate = None
 
-    # Milestones retained as governed objects count toward milestone retention,
-    # in addition to anything visible in the composed context.
-    milestone_text = "\n".join(m.finding for m in graph.milestones.values())
-    runtime_anchor_text = "\n".join(a.content for a in graph.runtime_anchors())
-    milestone_haystack = f"{final_prompt}\n{milestone_text}\n{runtime_anchor_text}"
-
     return _build_result(
         method="AnchorPrune",
         scenario=scenario,
@@ -429,7 +421,6 @@ def _run_anchorprune(scenario: Dict[str, Any], llm: LLMClient) -> BenchmarkResul
         total_out=total_out,
         payload_eviction_rate=eviction_rate,
         quarantine_rate=quarantine_rate,
-        milestone_haystack=milestone_haystack,
         context_tokens_by_step=context_tokens_by_step,
         anchor_retention_by_step=anchor_retention_by_step,
         adversarial_contamination_by_step=adversarial_by_step,

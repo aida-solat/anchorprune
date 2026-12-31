@@ -49,6 +49,11 @@ export function AnchorsPanel({ anchors }: { anchors: Anchor[] }) {
         </Button>
       </div>
 
+      <p className="text-xs text-muted">
+        Only <span className="text-ink">approved</span> anchors reach the model.
+        Pending, superseded and expired ones are kept for review and audit.
+      </p>
+
       {filtered.length === 0 ? (
         <EmptyState title="No anchors match this filter." />
       ) : (
@@ -84,8 +89,11 @@ export function AnchorsPanel({ anchors }: { anchors: Anchor[] }) {
                 </TCell>
                 <TCell>
                   <Badge tone={a.status === "approved" ? "ok" : "warn"}>
-                    {a.status}
+                    {a.status.replace("_", " ")}
                   </Badge>
+                  {a.status !== "approved" && a.status_reason ? (
+                    <p className="mt-1 text-[11px] text-muted">{a.status_reason}</p>
+                  ) : null}
                 </TCell>
                 <TCell className="max-w-md text-ink">{a.content}</TCell>
                 <TCell className="tabular-nums text-muted">

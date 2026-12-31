@@ -1,3 +1,20 @@
+# Private, local-only material. Nothing here belongs in the public repository.
+.private/
+*interview*
+*INTERVIEW*
+*[Ee]xtra[Bb]rain*
+*[Ee]xtra[Mm]ind*
+
+# Local logs and backups
+*.log
+*.bak
+backups/
+
+# Keys and certificates
+*.pem
+*.key
+*.p12
+
 __pycache__/
 *.py[cod]
 *.egg-info/

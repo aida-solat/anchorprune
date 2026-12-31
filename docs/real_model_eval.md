@@ -103,7 +103,7 @@ pip install -e ".[anthropic]"
 export ANTHROPIC_API_KEY=...
 anchorprune real-eval \
   --provider anthropic \
-  --model claude-3-5-sonnet-latest \
+  --model claude-opus-5-6 \
   --scenarios contract_review \
   --trials 3 \
   --out real_eval_results
@@ -136,8 +136,11 @@ real_eval_results/
 
 ## Limitations
 
-- Real model outputs may vary across calls, even at temperature 0.
+- Real model outputs may vary across calls, even at temperature 0. Current Claude
+  models do not accept a temperature, so the adapter sends one only if you set it.
 - Provider model versions may change without notice.
+- A provider can stop early or refuse. The Anthropic adapter reports `stop_reason` in
+  the response metadata; check it before you read an empty answer as a failure.
 - The evaluator is deterministic phrase-matching; it does not judge reasoning
   quality. A model-based judge (`--judge-provider`, `--judge-model`) is described
   as an interface only and would be non-canonical.

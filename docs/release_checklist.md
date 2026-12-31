@@ -10,6 +10,8 @@ pytest                                   # full suite green
 ruff check .                             # lint clean
 anchorprune pack --out /tmp/bench --window 2   # deterministic benchmark
 diff -rq benchmarks /tmp/bench           # byte-identical to committed benchmark
+anchorprune governance-eval --out /tmp/governance --before docs/evaluation/v1.1.0_results.json
+diff docs/evaluation/governance_report.md /tmp/governance/governance_report.md
 anchorprune real-eval --provider mock --model mock-deterministic \
   --scenarios coding_agent --trials 1 --out /tmp/real_eval_smoke   # offline
 anchorprune doctor                       # install diagnostics

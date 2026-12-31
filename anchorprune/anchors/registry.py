@@ -44,6 +44,12 @@ class HybridAnchorRegistry:
     def all_anchors(self) -> List[Anchor]:
         return [*self.system, *self.domain, *self.runtime]
 
+    def active_anchors(self) -> List[Anchor]:
+        return [a for a in self.all_anchors() if a.is_active]
+
+    def active_system_anchors(self) -> List[Anchor]:
+        return [a for a in self.system if a.is_active]
+
     def critical_system_anchors(self) -> List[Anchor]:
         return [
             a

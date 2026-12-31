@@ -31,3 +31,6 @@ class ConflictEdge(BaseModel):
     severity: float = Field(default=0.5, ge=0.0, le=1.0)
     critical: bool = False
     reason: Optional[str] = None
+    # The statement that conflicts and how the classifier read it.
+    statement: Optional[str] = None
+    category: Optional[str] = None

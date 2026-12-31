@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -69,6 +69,12 @@ class PayloadBlock(BaseModel):
     created_at: datetime = Field(default_factory=_now)
     step_index: int = 0
     token_estimate: int = 0
+
+    # Governance bookkeeping, owned by the runtime.
+    evidence_asserted: bool = False  # the caller linked the evidence, not the linker
+    quarantine_reason: Optional[str] = None
+    released_by: Optional[str] = None  # a reviewer cleared a quarantine
+    governed_digest: Optional[str] = None  # inputs candidate extraction last saw
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
     @property

@@ -56,7 +56,7 @@ class ModelAssistedConflictDetector(ConflictDetector):
     def detect(
         self, candidate: CandidateAnchor, registry: HybridAnchorRegistry
     ) -> List[ConflictEdge]:
-        anchors = registry.all_anchors()
+        anchors = registry.active_anchors()
         if not anchors:
             return []
         by_id = {a.id: a for a in anchors}

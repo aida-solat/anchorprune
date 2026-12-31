@@ -9,7 +9,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 
-from anchorprune.api.dependencies import get_run_service
+from anchorprune.api.dependencies import IdempotencyKey, get_run_service
 from anchorprune.api.schemas import (
     CreateRunRequest,
     CreateRunResponse,
@@ -32,12 +32,14 @@ def _to_run_response(run) -> RunResponse:
         metadata=run.metadata,
         created_at=run.created_at,
         updated_at=run.updated_at,
+        state_version=run.state_version,
     )
 
 
 @router.post("", response_model=CreateRunResponse, status_code=201)
 def create_run(
     request: CreateRunRequest,
+    idempotency_key: Optional[str] = IdempotencyKey,
     service: RunService = Depends(get_run_service),
 ) -> CreateRunResponse:
     run = service.create_run(
@@ -46,6 +48,7 @@ def create_run(
         config_name=request.config_name,
         system_anchors=[a.model_dump() for a in request.system_anchors],
         metadata=request.metadata,
+        idempotency_key=idempotency_key,
     )
     return CreateRunResponse(run_id=run.id, status=run.status, domain=run.domain)
 
@@ -71,6 +74,14 @@ def get_run(
     service: RunService = Depends(get_run_service),
 ) -> RunResponse:
     return _to_run_response(service.get_run(run_id))
+
+
+@router.post("/{run_id}/complete", response_model=RunResponse)
+def complete_run(
+    run_id: str,
+    service: RunService = Depends(get_run_service),
+) -> RunResponse:
+    return _to_run_response(service.complete_run(run_id))
 
 
 @router.delete("/{run_id}", response_model=DeleteRunResponse)

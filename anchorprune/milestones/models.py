@@ -9,9 +9,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
+
+from anchorprune.anchors.models import AnchorSource
 
 
 def _now() -> datetime:
@@ -35,4 +37,13 @@ class ReasoningMilestone(BaseModel):
 
     created_at: datetime = Field(default_factory=_now)
     step_index: int = 0
+
+    # Set for facts the governor kept below the anchor threshold. They expire and
+    # get replaced by the same rules as anchors.
+    source: Optional[AnchorSource] = None
+    expires: Optional[str] = None  # ISO timestamp
+
+    # Inactive milestones are kept for audit but never composed.
+    active: bool = True
+    inactive_reason: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)

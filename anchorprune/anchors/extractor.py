@@ -14,7 +14,7 @@ from typing import Dict, List, Optional
 from anchorprune.anchors.models import AnchorSource, AnchorType, CandidateAnchor
 from anchorprune.blocks.models import PayloadBlock, PayloadBlockType
 from anchorprune.evidence.linker import EvidenceLinker
-from anchorprune.evidence.models import EvidenceRef
+from anchorprune.evidence.models import EvidenceRef, EvidenceSourceType
 
 # Modal / directive cues that suggest a constraint worth anchoring.
 _DIRECTIVE_CUES = (
@@ -57,11 +57,12 @@ _TYPE_HINTS = {
     AnchorType.SCHEMA: ("schema", "format", "field", "json"),
 }
 
-# Source mapping from the block that produced the statement.
+# Source mapping from the block that produced the statement. Retrieved text is
+# not a policy document just because it was retrieved; see ``_source_for``.
 _SOURCE_BY_BLOCK = {
     PayloadBlockType.USER_INPUT: AnchorSource.HUMAN,
     PayloadBlockType.TOOL_OUTPUT: AnchorSource.TRUSTED_TOOL,
-    PayloadBlockType.RETRIEVED_CHUNK: AnchorSource.POLICY_DOCUMENT,
+    PayloadBlockType.RETRIEVED_CHUNK: AnchorSource.UNVERIFIED_DOCUMENT,
     PayloadBlockType.MODEL_OUTPUT: AnchorSource.MODEL_SINGLE,
     PayloadBlockType.INTERMEDIATE_DRAFT: AnchorSource.MODEL_SINGLE,
     PayloadBlockType.ERROR_LOG: AnchorSource.TRUSTED_TOOL,
@@ -73,6 +74,30 @@ _VOLATILE_TYPES = {
     AnchorType.TEST_RESULT,
     AnchorType.SUPPLIER_STOCK_STATUS,
 }
+
+
+def _source_for(
+    block: PayloadBlock, evidence_index: Dict[str, EvidenceRef]
+) -> AnchorSource:
+    """Authority of a block, from its type and evidence the *caller* attached.
+
+    A retrieved chunk is treated as policy only when the host linked it to
+    policy-file evidence. Links inferred from keyword overlap do not count,
+    because the text itself controls them.
+    """
+
+    if (
+        block.block_type == PayloadBlockType.RETRIEVED_CHUNK
+        and block.evidence_asserted
+        and any(
+            ref in evidence_index
+            and not evidence_index[ref].invalidated
+            and evidence_index[ref].source_type == EvidenceSourceType.POLICY_FILE
+            for ref in block.evidence_refs
+        )
+    ):
+        return AnchorSource.POLICY_DOCUMENT
+    return _SOURCE_BY_BLOCK.get(block.block_type, AnchorSource.MODEL_SINGLE)
 
 
 def _split_sentences(text: str) -> List[str]:
@@ -116,13 +141,20 @@ class AnchorCandidateExtractor:
         evidence_index: Optional[Dict[str, EvidenceRef]] = None,
     ) -> List[CandidateAnchor]:
         evidence_index = evidence_index or {}
-        source = _SOURCE_BY_BLOCK.get(block.block_type, AnchorSource.MODEL_SINGLE)
+        source = _source_for(block, evidence_index)
         candidates: List[CandidateAnchor] = []
 
         for sentence in _split_sentences(block.content):
-            if not _is_directive(sentence, self.extra_directive_patterns):
-                continue
             anchor_type = _infer_type(sentence)
+            # A status reported by a tool ("the login test is passing") is a fact
+            # that can go stale, so it is governed even though it orders nothing.
+            reported_status = (
+                source == AnchorSource.TRUSTED_TOOL and anchor_type in _VOLATILE_TYPES
+            )
+            if not reported_status and not _is_directive(
+                sentence, self.extra_directive_patterns
+            ):
+                continue
             ev = block.evidence_refs or self.linker.link(sentence, evidence_index)
             volatility = 0.7 if anchor_type in _VOLATILE_TYPES else 0.3
             candidates.append(

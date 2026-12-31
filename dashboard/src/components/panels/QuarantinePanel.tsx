@@ -4,12 +4,14 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatDate } from "@/lib/format";
-import type { ConflictEdge, PayloadBlock } from "@/lib/types";
+import type { Anchor, ConflictEdge, PayloadBlock } from "@/lib/types";
 
 export function QuarantinePanel({
+  anchors,
   blocks,
   conflicts,
 }: {
+  anchors: Anchor[];
   blocks: PayloadBlock[];
   conflicts: ConflictEdge[];
 }) {
@@ -40,7 +42,11 @@ export function QuarantinePanel({
             Conflict edges
           </h3>
           {conflicts.map((c) => (
-            <ConflictCard key={c.id} conflict={c} />
+            <ConflictCard
+              key={c.id}
+              conflict={c}
+              rule={anchors.find((a) => a.id === c.target_ref)?.content}
+            />
           ))}
         </div>
       ) : null}
@@ -71,7 +77,13 @@ export function QuarantinePanel({
   );
 }
 
-function ConflictCard({ conflict }: { conflict: ConflictEdge }) {
+function ConflictCard({
+  conflict,
+  rule,
+}: {
+  conflict: ConflictEdge;
+  rule?: string;
+}) {
   return (
     <Card className="border-danger/30">
       <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -79,13 +91,19 @@ function ConflictCard({ conflict }: { conflict: ConflictEdge }) {
           {conflict.critical ? "critical hard gate" : "conflict"}
         </Badge>
         <Badge>{conflict.kind}</Badge>
+        {conflict.category ? (
+          <Badge>{conflict.category.replace(/_/g, " ")}</Badge>
+        ) : null}
         <span className="text-xs text-muted">
           severity {conflict.severity.toFixed(2)}
         </span>
       </div>
-      <p className="text-sm text-ink">{conflict.source_ref}</p>
+      <p className="text-sm text-ink">
+        {conflict.statement ?? conflict.source_ref}
+      </p>
       <p className="mt-1 text-xs text-muted">
-        Conflicts with <span className="text-ink">{conflict.target_ref}</span>
+        {conflict.statement ? `From ${conflict.source_ref}. ` : ""}
+        Conflicts with <span className="text-ink">{rule ?? conflict.target_ref}</span>
         {conflict.reason ? ` · ${conflict.reason}` : ""}
       </p>
     </Card>

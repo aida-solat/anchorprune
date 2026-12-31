@@ -24,9 +24,11 @@ class OpenAILLM(LLMClient):
         model: str = "gpt-4o-mini",
         *,
         api_key: Optional[str] = None,
+        max_tokens: Optional[int] = None,
         client: Any = None,
     ) -> None:
         self.model = model
+        self._default_max_tokens = max_tokens
         if client is not None:
             self._client = client
             return
@@ -49,7 +51,7 @@ class OpenAILLM(LLMClient):
             model=self.model,
             messages=messages,
             temperature=request.temperature,
-            max_tokens=request.max_tokens,
+            max_tokens=request.max_tokens or self._default_max_tokens,
         )
         choice = completion.choices[0]
         usage = getattr(completion, "usage", None)

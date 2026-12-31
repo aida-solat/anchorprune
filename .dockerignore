@@ -15,6 +15,11 @@ htmlcov
 .venv
 venv
 .anchorprune
+.private
+.env
+.env.*
+!.env.example
+*.log
 # Observational eval output is never part of an image.
 real_eval_results
 # Node/Next build artifacts (the dashboard image rebuilds these).

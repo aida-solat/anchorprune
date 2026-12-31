@@ -47,4 +47,5 @@ class MilestoneExtractor:
             linked_block_ids=list(candidate.linked_block_ids),
             evidence_refs=list(candidate.evidence_refs),
             step_index=step_index,
+            source=candidate.source,
         )

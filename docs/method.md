@@ -56,10 +56,12 @@ by length. Two mechanisms cooperate:
 
    A pre-scoring **hard gate** intercepts anything that conflicts with a
    critical system anchor and quarantines it before scoring — so a model cannot
-   weaken its own guardrails.
+   weaken its own guardrails. The gate sees only conflicts that the deterministic
+   detector recognises; [measured miss rates](claims.md#measured-detection-limits)
+   apply.
 
 2. **Anchor-aware pruning** decides each _payload block's_ fate by utility and
-   linkage: blocks tied to critical anchors are non-evictable; low-utility,
+   linkage: blocks tied to critical anchors are not evicted by the pruner; low-utility,
    obsolete, or noisy blocks are evicted; the verbose-but-useful middle is
    compressed into durable milestones.
 
@@ -94,8 +96,8 @@ Key reading guidance:
 - It does **not** claim AnchorPrune produces better prose or reasoning — the LLM
   is a stub.
 - It does **not** claim token savings on short tasks; governed-context
-  formatting adds overhead on two-step examples. Token advantages are expected
-  in long, multi-step workflows (see the roadmap's `long_run_*` benchmarks).
+  formatting adds overhead on two-step examples. On the three long scenarios the
+  final context is 63% to 74% of full history.
 - It does **not** claim the heuristics generalize to production traffic; the
   scenarios are synthetic and designed to isolate state-governance failures.
 

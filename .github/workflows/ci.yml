@@ -56,6 +56,8 @@ jobs:
           cd /tmp
           /tmp/wheeltest/bin/anchorprune pack --window 2 --out /tmp/wheelbench
           diff -qr "$GITHUB_WORKSPACE/benchmarks" /tmp/wheelbench
+          /tmp/wheeltest/bin/anchorprune governance-eval --out /tmp/wheelgov --before "$GITHUB_WORKSPACE/docs/evaluation/v1.1.0_results.json"
+          diff "$GITHUB_WORKSPACE/docs/evaluation/governance_report.md" /tmp/wheelgov/governance_report.md
 
   dashboard:
     runs-on: ubuntu-latest

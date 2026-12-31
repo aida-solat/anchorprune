@@ -39,6 +39,9 @@ requires and where the project stands.
 | Security                  | `doctor` diagnostics; "do not expose publicly" documented                            | Done                                           |
 | Security                  | Authentication / RBAC                                                                | Planned (explicitly out of scope until needed) |
 
+> This page records the state at v1.0. For later findings see [`audit.md`](audit.md),
+> and for current limits see [`claims.md`](claims.md).
+
 ## Known limitations carried into v1.0 planning
 
 - No authentication/authorization; the service is local-first only.
