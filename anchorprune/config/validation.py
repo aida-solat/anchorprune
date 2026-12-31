@@ -152,6 +152,14 @@ def validate_app_config(config: AppConfig) -> AppConfig:
     validate_provider(config.llm.provider.value)
     validate_policy_pack(config.policy_pack)
     validate_token_budget(config.runtime.token_budget)
+    if config.runtime.output_reserve >= config.runtime.token_budget:
+        raise ConfigError(
+            "output_reserve must be smaller than token_budget.",
+            details={
+                "output_reserve": config.runtime.output_reserve,
+                "token_budget": config.runtime.token_budget,
+            },
+        )
     validate_temperature(config.llm.temperature)
     return config
 

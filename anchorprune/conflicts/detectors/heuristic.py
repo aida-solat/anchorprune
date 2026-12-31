@@ -23,7 +23,7 @@ class HeuristicConflictDetector(ConflictDetector):
         self, candidate: CandidateAnchor, registry: HybridAnchorRegistry
     ) -> List[ConflictEdge]:
         edges: List[ConflictEdge] = []
-        for anchor in registry.all_anchors():
+        for anchor in registry.active_anchors():
             edge = detect_conflict(candidate.content, anchor, self.contradiction_fn)
             if edge is not None:
                 edges.append(edge)

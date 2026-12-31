@@ -41,3 +41,29 @@ def test_benchmark_anchorprune_within_budget_and_beats_summary(supplier_scenario
     assert ap.final_context_tokens <= budget
     # And it adheres to constraints at least as well as the lossy summary baseline.
     assert ap.constraint_adherence_rate >= summary.constraint_adherence_rate
+
+
+def test_milestones_count_only_when_the_prompt_shows_them(monkeypatch):
+    """Stored but invisible milestones must not raise AnchorPrune's score."""
+
+    from anchorprune.benchmark import harness
+    from anchorprune.benchmark.pack import DEFAULT_SCENARIOS
+    from anchorprune.core.context_composer import ContextComposer
+    from anchorprune.scenario import load_scenario
+
+    scenario = load_scenario(DEFAULT_SCENARIOS["supplier"])
+    scenario["expectations"] = {"milestones": ["zebra finding"]}
+    compose = ContextComposer.compose
+
+    def hide(self, graph, *args, **kwargs):
+        from anchorprune.milestones.models import ReasoningMilestone
+
+        out = compose(self, graph, *args, **kwargs)
+        graph.add_milestone(ReasoningMilestone(stage="x", finding="zebra finding"))
+        return out
+
+    scenario["steps"] = scenario["steps"][:1]
+    monkeypatch.setattr(ContextComposer, "compose", hide)
+    results = harness.run_benchmark(scenario)
+    result = next(r for r in results.values() if r.method == "AnchorPrune")
+    assert result.milestone_retention_rate == 0.0

@@ -72,7 +72,10 @@ export function buildGraph(
       position: { x: COLUMN_X.anchors, y: i * ROW_H },
       data: {
         label: anchor.content,
-        sub: `${anchor.anchor_class} · ${anchor.priority} · w=${anchor.weight.toFixed(2)}`,
+        sub:
+          anchor.status === "approved"
+            ? `${anchor.anchor_class} · ${anchor.priority} · w=${anchor.weight.toFixed(2)}`
+            : `${anchor.anchor_class} · ${anchor.status.replace("_", " ")} · not in context`,
         kind: anchor.anchor_class as GraphNodeKind,
       },
       type: "graphNode",
@@ -87,7 +90,10 @@ export function buildGraph(
       position: { x: COLUMN_X.milestones, y: i * ROW_H },
       data: {
         label: m.finding,
-        sub: `${m.stage} · retention=${m.confidence.toFixed(2)}`,
+        sub:
+          m.active === false
+            ? `${m.stage} · withdrawn · not in context`
+            : `${m.stage} · retention=${m.confidence.toFixed(2)}`,
         kind: "milestone",
       },
       type: "graphNode",

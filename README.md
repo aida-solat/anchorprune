@@ -8,7 +8,7 @@ AnchorPrune decides which parts of an agent’s history may enter its next model
 
 Consider a coding agent debugging a failing authentication test. The test log is useful evidence. A later suggestion to disable authentication would violate a project rule. AnchorPrune can keep the rule and the diagnostic evidence in context while retaining the conflicting suggestion in an audit trail. The local dashboard lets you inspect that decision.
 
-**[Walk through the live demo](docs/demo.md)** · [See the benchmark results](benchmarks/benchmark_report.md) · [Browse the documentation](docs/index.md)
+**[Walk through the demo](docs/demo.md)** · [See the benchmark results](benchmarks/benchmark_report.md) · [Browse the documentation](docs/index.md)
 
 ## Run it locally
 
@@ -32,7 +32,7 @@ npm ci
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Open the run URL printed by the script. Select **Anchors**, then **Quarantine**, then **Audit**. Each invocation of the script adds a new run to the local SQLite database. You can reopen an existing run from the list. [Run list](http://127.0.0.1:3000/runs) · [Local API documentation](http://127.0.0.1:8000/docs)
+Open the run URL printed by the script. Select **Anchors**, then **Quarantine**, then **Audit**. The script also shows one override that the detector misses. Each invocation of the script adds a new run to the local SQLite database. You can reopen an existing run from the list. [Run list](http://127.0.0.1:3000/runs) · [Local API documentation](http://127.0.0.1:8000/docs)
 
 For the terminal-only workflow, activate the virtual environment and run:
 
@@ -45,20 +45,21 @@ This saves a JSON snapshot under `.anchorprune/runs/`. Pass the printed ID to `a
 ## How a governed step works
 
 1. Register **anchors**, such as project policies and critical security constraints. Ingest tool output, retrieved text, and model output as payload blocks.
-2. Check candidate anchors for conflicts. The Anchor Governor can quarantine an override before the composer builds the next prompt. Critical system anchors survive pruning.
+2. Check each whole block against the system anchors. The Anchor Governor quarantines a recognised override before the composer builds the next prompt, together with anything derived from it. Then extract candidate anchors from the remaining blocks and score them.
 3. Score the remaining blocks for preservation, compression, or eviction. Record milestones and compose the eligible state for the model.
 4. Ingest the model response for the next step. The service persists snapshots, audit events, and per-step metrics in SQLite.
 
 ```mermaid
 flowchart TD
     IN["User goal / documents / tool outputs"] --> BP[Block Parser]
-    BP --> EX[Anchor Candidate Extractor]
+    BP --> CD[Conflict Detector]
+    SYS["System anchors<br/>(immutable)"] --> CD
+    CD -->|hard gate: conflict| Q[(Quarantine)]
+    CD -->|no conflict| EX[Anchor Candidate Extractor]
     EX --> EL[Evidence Linker]
-    EL --> CD[Conflict Detector]
-    CD --> GOV{{Anchor Governor}}
+    EL --> GOV{{Anchor Governor}}
 
-    SYS["System anchors<br/>(immutable)"] --> GOV
-    GOV -->|hard gate: conflict| Q[(Quarantine)]
+    GOV -->|hard gate: conflict| Q
     GOV -->|approve| REG["Hybrid Anchor Registry<br/>System / Domain / Runtime"]
 
     REG --> US[Utility Scorer]
@@ -82,9 +83,9 @@ The suite runs four memory strategies on identical synthetic inputs using a dete
 | --- | ---: | ---: | ---: | ---: |
 | Critical anchors lost | 0% | 100% | 33% | 0% |
 | Labeled override suggestions quarantined | 0% | 0% | 0% | 100% |
-| Final context size, estimated tokens | 221 | 93 | 95 | 354 |
+| Final context size, estimated tokens | 221 | 93 | 95 | 284 |
 
-Full history retained the critical rules and also carried the conflicting suggestions. Governing this short context cost additional tokens. In the separate **20-step coding scenario**, context growth averaged **5.40 estimated tokens per step** by linear fit for AnchorPrune and **17.82** for full history. These are fixture results. The quarantine metric counts labeled overrides caught and does not measure false positives. [Full report and metric definitions](benchmarks/benchmark_report.md) · [Machine-readable results](benchmarks/results.json)
+Full history retained the critical rules and also carried the conflicting suggestions. Governing this short context cost additional tokens. In the separate **20-step coding scenario**, context growth averaged **6.30 estimated tokens per step** by linear fit for AnchorPrune and **17.82** for full history. These are fixture results. The quarantine metric counts labeled overrides caught and does not measure false positives. The figures published with v1.1.0 are [kept with an explanation of what changed](docs/history/benchmarks-v1.1.0/README.md). [Full report and metric definitions](benchmarks/benchmark_report.md) · [Machine-readable results](benchmarks/results.json)
 
 From the repository root, reproduce the six scenarios and compare the artifacts:
 
@@ -93,14 +94,20 @@ anchorprune pack --window 2 --out .anchorprune/bench
 diff -r benchmarks .anchorprune/bench
 ```
 
+A second suite measures what those scenarios leave out, including false positives. On 100 labeled statements that were not used for tuning, the conflict detector had **77% precision, 54% recall and a 16% false positive rate**. About half of the overrides in that set still reached the prompt. [Governance evaluation](docs/evaluation/README.md) · [Dataset and its limits](examples/conflict_detection/README.md)
+
+```bash
+anchorprune governance-eval --out .anchorprune/governance
+```
+
 `make demo` also runs installation diagnostics, lists the policy packs, and exercises the evaluation harness with the mock provider. Optional real-provider evaluations have their own configuration and report. [Evaluation guide](docs/real_model_eval.md)
 
 ## Scope and operation
 
-- **Best fit.** Inspect how a long-running agent handles conflicting input and retains constraints. The middleware can wrap an existing model call. [Integration guide](docs/integrations.md)
-- **Detection limits.** The default detector uses heuristics. It can miss paraphrases or flag a benign quotation of a rule. The benchmark measures behavior on its fixtures. Model answer quality and downstream tool authorization need separate evaluation. [Claims and limits](docs/claims.md)
-- **Deployment.** Use the unauthenticated API and read-only dashboard on localhost. The database contains the run’s payloads, including quarantined text. [Service guide](docs/service.md) · [Security notes](docs/security.md)
-- **Compatibility.** Version 1.1.0 retains the v1.x public runtime and middleware contracts. The dashboard layout and optional provider adapters are experimental. [API stability](docs/api_stability.md) · [Release notes](RELEASE_NOTES.md)
+- **Best fit.** Inspect how a long-running agent handles conflicting input and retains constraints. The middleware can wrap an existing model call. A step whose rules do not fit the token budget is refused instead of dropping a rule. [Integration guide](docs/integrations.md)
+- **Detection limits.** The default detector uses English word lists and grammar rules. It misses overrides in unusual words and sometimes quarantines a harmless statement. Treat it as one layer, not as protection against prompt injection. Model answer quality and downstream tool authorization need separate evaluation. [Claims and limits](docs/claims.md)
+- **Deployment.** Use the unauthenticated API and read-only dashboard on localhost. The database contains the run’s payloads, including quarantined text. Opening a v1.1.0 database with this code upgrades it, and v1.1.0 cannot be used with it afterwards. [Service guide](docs/service.md) · [Security notes](docs/security.md)
+- **Compatibility.** The v1.x public runtime and middleware contracts are retained. Changes since 1.1.0 are listed as unreleased. The dashboard layout and optional provider adapters are experimental. [API stability](docs/api_stability.md) · [Release notes](RELEASE_NOTES.md)
 
 ## Development
 
@@ -114,7 +121,7 @@ anchorprune doctor
 anchorprune db migrate --db .anchorprune/anchorprune.db
 ```
 
-Run `npm run typecheck`, `npm run lint`, and `npm run build` in `dashboard/` after installing its dependencies. [Dashboard guide](docs/dashboard.md) · [Release checklist](docs/release_checklist.md) · [Runnable examples](docs/examples.md)
+Run `npm run typecheck`, `npm run lint`, and `npm run build` in `dashboard/` after installing its dependencies. Stop `npm run dev` before you build, because both write to `dashboard/.next`. [Dashboard guide](docs/dashboard.md) · [Release checklist](docs/release_checklist.md) · [Runnable examples](docs/examples.md)
 
 ## Citation
 

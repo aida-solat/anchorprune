@@ -55,6 +55,9 @@ class EvidenceRef(BaseModel):
     freshness_days: Optional[float] = Field(default=None, ge=0.0)
 
     created_at: datetime = Field(default_factory=_now)
+    invalidated: bool = False
+    invalidated_reason: Optional[str] = None
+    superseded_by: Optional[str] = None
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
     @property

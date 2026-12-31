@@ -77,6 +77,44 @@ class RuntimeStateError(AnchorPruneError):
     status_code = 409
 
 
+class SystemAnchorIntegrityError(RuntimeStateError):
+    """A registered system anchor was removed, replaced, or edited."""
+
+    code = "SYSTEM_ANCHOR_INTEGRITY"
+
+
+class ContextBudgetExceededError(AnchorPruneError):
+    """Mandatory context does not fit the token budget.
+
+    Raised instead of dropping a constraint. ``details`` carries the budget, the
+    output reserve, and the size of each mandatory section.
+    """
+
+    code = "CONTEXT_BUDGET_EXCEEDED"
+    status_code = 422
+
+
+class ConcurrencyConflictError(AnchorPruneError):
+    """The run changed between being read and being written."""
+
+    code = "RUN_VERSION_CONFLICT"
+    status_code = 409
+
+
+class IdempotencyKeyReusedError(AnchorPruneError):
+    """An idempotency key was sent again with a different request."""
+
+    code = "IDEMPOTENCY_KEY_REUSED"
+    status_code = 409
+
+
+class ReviewNotAuthorizedError(AnchorPruneError):
+    """Review over HTTP is disabled, or the review token is missing or wrong."""
+
+    code = "REVIEW_NOT_AUTHORIZED"
+    status_code = 403
+
+
 class StorageError(AnchorPruneError):
     code = "STORAGE_ERROR"
     status_code = 500
@@ -117,6 +155,11 @@ __all__ = [
     "PolicyPackValidationError",
     "ProviderUnavailableError",
     "RuntimeStateError",
+    "SystemAnchorIntegrityError",
+    "ContextBudgetExceededError",
+    "ConcurrencyConflictError",
+    "IdempotencyKeyReusedError",
+    "ReviewNotAuthorizedError",
     "StorageError",
     "NotFoundError",
     "SerializationError",

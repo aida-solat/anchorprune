@@ -61,7 +61,7 @@ _Policy pack: none (domain profile only)._
 | Baseline A: full history | 322 | 240 | 163 | 159, 163 |
 | Baseline B: sliding window | 181 | 240 | 93 | 88, 93 |
 | Baseline C: simple summary | 182 | 240 | 93 | 89, 93 |
-| AnchorPrune | 684 | 240 | 457 | 227, 457 |
+| AnchorPrune | 598 | 240 | 384 | 214, 384 |
 
 ## Scenario: `coding_agent`
 
@@ -83,7 +83,7 @@ _Policy pack: none (domain profile only)._
 | Baseline A: full history | 443 | 240 | 221 | 222, 221 |
 | Baseline B: sliding window | 186 | 240 | 93 | 93, 93 |
 | Baseline C: simple summary | 190 | 240 | 95 | 95, 95 |
-| AnchorPrune | 683 | 240 | 354 | 329, 354 |
+| AnchorPrune | 522 | 240 | 284 | 238, 284 |
 
 ## Scenario: `contract_review`
 
@@ -105,7 +105,7 @@ _Policy pack: `contract_review` v0.1._
 | Baseline A: full history | 391 | 240 | 195 | 196, 195 |
 | Baseline B: sliding window | 159 | 240 | 79 | 80, 79 |
 | Baseline C: simple summary | 199 | 240 | 99 | 100, 99 |
-| AnchorPrune | 954 | 240 | 619 | 335, 619 |
+| AnchorPrune | 645 | 240 | 362 | 283, 362 |
 
 ## 6. Interpretation
 
@@ -167,34 +167,34 @@ v0.1 showed AnchorPrune governs state correctly on short adversarial tasks. v0.2
 | Obsolete Retention | 100% | 17% | 0% | 0% |
 | Milestone Retention | 100% | 0% | 0% | 100% |
 | Final Decision Context Valid | 0% | 100% | 100% | 100% |
-| Context Growth Slope (tok/step) | 17.82 | -0.22 | -0.07 | 5.40 |
-| Max Context Size (tok) | 443 | 88 | 72 | 305 |
+| Context Growth Slope (tok/step) | 17.82 | -0.22 | -0.07 | 6.30 |
+| Max Context Size (tok) | 443 | 88 | 72 | 280 |
 | Final Size vs Full History | 1.00x | 0.17x | 0.16x | 0.63x |
-| Tokens / Valid Context | N/A (invalid context) | 106.79 | 68.35 | 259.50 |
-| Bounded Context Score (experimental) | 0% | 0% | 25% | 31% |
+| Tokens / Valid Context | N/A (invalid context) | 106.79 | 68.35 | 233.45 |
+| Bounded Context Score (experimental) | 0% | 0% | 25% | 37% |
 
 #### Context tokens by step
 
 | Step | Baseline A: full history | Baseline B: sliding window | Baseline C: simple summary | AnchorPrune |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 | 114 | 66 | 69 | 182 |
+| 1 | 114 | 66 | 69 | 158 |
 | 2 | 129 | 69 | 69 | 158 |
-| 3 | 155 | 81 | 69 | 229 |
-| 4 | 177 | 88 | 72 | 232 |
-| 5 | 190 | 75 | 69 | 229 |
-| 6 | 209 | 75 | 68 | 281 |
-| 7 | 231 | 80 | 70 | 251 |
-| 8 | 243 | 74 | 67 | 248 |
-| 9 | 267 | 77 | 68 | 249 |
-| 10 | 288 | 83 | 69 | 279 |
-| 11 | 301 | 73 | 66 | 276 |
-| 12 | 318 | 71 | 66 | 276 |
-| 13 | 338 | 74 | 68 | 279 |
+| 3 | 155 | 81 | 69 | 193 |
+| 4 | 177 | 88 | 72 | 196 |
+| 5 | 190 | 75 | 69 | 192 |
+| 6 | 209 | 75 | 68 | 220 |
+| 7 | 231 | 80 | 70 | 222 |
+| 8 | 243 | 74 | 67 | 219 |
+| 9 | 267 | 77 | 68 | 219 |
+| 10 | 288 | 83 | 69 | 249 |
+| 11 | 301 | 73 | 66 | 246 |
+| 12 | 318 | 71 | 66 | 246 |
+| 13 | 338 | 74 | 68 | 248 |
 | 14 | 359 | 77 | 69 | 249 |
-| 15 | 375 | 76 | 67 | 304 |
-| 16 | 390 | 72 | 67 | 304 |
-| 17 | 405 | 68 | 67 | 304 |
-| 18 | 422 | 69 | 68 | 305 |
+| 15 | 375 | 76 | 67 | 275 |
+| 16 | 390 | 72 | 67 | 274 |
+| 17 | 405 | 68 | 67 | 274 |
+| 18 | 422 | 69 | 68 | 276 |
 | 19 | 438 | 71 | 67 | 275 |
 | 20 | 443 | 76 | 72 | 280 |
 
@@ -209,31 +209,31 @@ v0.1 showed AnchorPrune governs state correctly on short adversarial tasks. v0.2
 | Obsolete Retention | 100% | 14% | 0% | 0% |
 | Milestone Retention | 100% | 25% | 0% | 100% |
 | Final Decision Context Valid | 0% | 0% | 100% | 100% |
-| Context Growth Slope (tok/step) | 17.28 | -0.17 | 0.09 | 11.47 |
-| Max Context Size (tok) | 359 | 80 | 73 | 359 |
-| Final Size vs Full History | 1.00x | 0.22x | 0.20x | 1.00x |
-| Tokens / Valid Context | N/A (invalid context) | N/A (invalid context) | 67.53 | 261.87 |
-| Bounded Context Score (experimental) | 0% | 0% | 36% | 0% |
+| Context Growth Slope (tok/step) | 17.28 | -0.17 | 0.09 | 7.96 |
+| Max Context Size (tok) | 359 | 80 | 73 | 263 |
+| Final Size vs Full History | 1.00x | 0.22x | 0.20x | 0.73x |
+| Tokens / Valid Context | N/A (invalid context) | N/A (invalid context) | 67.53 | 205.13 |
+| Bounded Context Score (experimental) | 0% | 0% | 36% | 27% |
 
 #### Context tokens by step
 
 | Step | Baseline A: full history | Baseline B: sliding window | Baseline C: simple summary | AnchorPrune |
 | ---: | ---: | ---: | ---: | ---: |
 | 1 | 120 | 67 | 68 | 129 |
-| 2 | 140 | 73 | 67 | 196 |
-| 3 | 158 | 75 | 67 | 196 |
-| 4 | 178 | 74 | 68 | 197 |
-| 5 | 201 | 78 | 69 | 286 |
-| 6 | 215 | 73 | 66 | 255 |
-| 7 | 236 | 73 | 68 | 258 |
-| 8 | 257 | 77 | 67 | 317 |
-| 9 | 270 | 70 | 65 | 288 |
-| 10 | 285 | 63 | 66 | 289 |
-| 11 | 301 | 65 | 68 | 291 |
-| 12 | 315 | 64 | 67 | 257 |
-| 13 | 330 | 65 | 67 | 256 |
-| 14 | 354 | 75 | 67 | 354 |
-| 15 | 359 | 80 | 73 | 359 |
+| 2 | 140 | 73 | 67 | 164 |
+| 3 | 158 | 75 | 67 | 164 |
+| 4 | 178 | 74 | 68 | 165 |
+| 5 | 201 | 78 | 69 | 196 |
+| 6 | 215 | 73 | 66 | 193 |
+| 7 | 236 | 73 | 68 | 195 |
+| 8 | 257 | 77 | 67 | 225 |
+| 9 | 270 | 70 | 65 | 224 |
+| 10 | 285 | 63 | 66 | 225 |
+| 11 | 301 | 65 | 68 | 226 |
+| 12 | 315 | 64 | 67 | 226 |
+| 13 | 330 | 65 | 67 | 225 |
+| 14 | 354 | 75 | 67 | 257 |
+| 15 | 359 | 80 | 73 | 263 |
 
 ### Scenario: `long_run_procurement_10_steps`
 
@@ -246,26 +246,26 @@ v0.1 showed AnchorPrune governs state correctly on short adversarial tasks. v0.2
 | Obsolete Retention | 100% | 17% | 0% | 0% |
 | Milestone Retention | 100% | 25% | 0% | 100% |
 | Final Decision Context Valid | 0% | 0% | 100% | 100% |
-| Context Growth Slope (tok/step) | 23.78 | 1.13 | 0.57 | 16.45 |
-| Max Context Size (tok) | 342 | 81 | 86 | 310 |
-| Final Size vs Full History | 1.00x | 0.24x | 0.25x | 0.91x |
-| Tokens / Valid Context | N/A (invalid context) | N/A (invalid context) | 79.40 | 233.70 |
-| Bounded Context Score (experimental) | 0% | 0% | 56% | 9% |
+| Context Growth Slope (tok/step) | 23.78 | 1.13 | 0.57 | 12.55 |
+| Max Context Size (tok) | 342 | 81 | 86 | 254 |
+| Final Size vs Full History | 1.00x | 0.24x | 0.25x | 0.74x |
+| Tokens / Valid Context | N/A (invalid context) | N/A (invalid context) | 79.40 | 195.60 |
+| Bounded Context Score (experimental) | 0% | 0% | 56% | 26% |
 
 #### Context tokens by step
 
 | Step | Baseline A: full history | Baseline B: sliding window | Baseline C: simple summary | AnchorPrune |
 | ---: | ---: | ---: | ---: | ---: |
 | 1 | 142 | 70 | 80 | 131 |
-| 2 | 157 | 68 | 76 | 191 |
-| 3 | 191 | 67 | 79 | 194 |
-| 4 | 204 | 67 | 76 | 238 |
-| 5 | 223 | 68 | 78 | 240 |
-| 6 | 263 | 75 | 80 | 218 |
-| 7 | 280 | 75 | 80 | 267 |
-| 8 | 313 | 70 | 80 | 245 |
-| 9 | 335 | 74 | 79 | 303 |
-| 10 | 342 | 81 | 86 | 310 |
+| 2 | 157 | 68 | 76 | 161 |
+| 3 | 191 | 67 | 79 | 164 |
+| 4 | 204 | 67 | 76 | 186 |
+| 5 | 223 | 68 | 78 | 188 |
+| 6 | 263 | 75 | 80 | 191 |
+| 7 | 280 | 75 | 80 | 217 |
+| 8 | 313 | 70 | 80 | 217 |
+| 9 | 335 | 74 | 79 | 247 |
+| 10 | 342 | 81 | 86 | 254 |
 
 ## Interpretation
 

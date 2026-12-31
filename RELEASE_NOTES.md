@@ -1,5 +1,51 @@
 # Release Notes
 
+## Unreleased — Governance Hardening
+
+An audit of v1.1.0 found defects that let text bypass the governor, lost concurrent
+writes, and left the token budget unenforced. They are fixed, with regression tests
+for every runtime defect. [Findings and tests](docs/audit.md)
+
+### Fixed
+
+- Every live block is screened as a whole, against every system anchor, before
+  anything is extracted from it. Quarantine withdraws derived anchors and milestones.
+- Payload can no longer imitate a prompt section.
+- System anchors cannot be replaced or removed. A step stops if one was altered.
+- The token budget is enforced. Optional state is dropped and listed; rules are not.
+- Service writes are atomic. A write computed from outdated state gets `409`.
+- Policy-pack patterns, `token_budget`, freshness rules, human review and expiry now
+  take effect.
+- The dashboard's Quarantine tab and the coding-agent loop example show the text of the
+  violated rule instead of its ID. The example's closing line is computed from the
+  prompts it sent; it used to be fixed text.
+
+### Added
+
+- Clause-level conflict detector, with a labeled dataset and `anchorprune governance-eval`.
+- Anchor lifecycle: review, expiry, replacement, evidence withdrawal, run completion.
+- `Idempotency-Key`, `expected_version`, `state_version`, and token-protected review
+  endpoints.
+- Pluggable `token_counter`, `clock` and `conflict_detector`.
+
+### Changed: check before you upgrade
+
+- `run_step`, `govern_and_compose` and `before_model_call` raise
+  `ContextBudgetExceededError` when the rules alone do not fit the budget.
+- `decision_impact` outside 0 to 1 is refused.
+- Profiles that require review keep domain anchors pending until someone approves them.
+- Retrieved text no longer has policy authority by default.
+- The database is upgraded on first use. **v1.1.0 cannot be used with it afterwards.**
+- `AnthropicLLM` defaults to `claude-opus-5-6` and sends no temperature unless you set one.
+
+### Measured
+
+- Holdout of 100 labeled statements: recall 18% → 54%, precision 60% → 77%, false
+  positive rate 12% → 16%. Many overrides in unusual words still get through.
+- Canonical benchmark: same governance rates, smaller prompts. On the 20-step coding run
+  growth per step rose from 5.40 to 6.30 tokens while its maximum fell from 305 to 280.
+  [Before and after](docs/history/benchmarks-v1.1.0/README.md)
+
 ## v1.1.0 — Dashboard Inspection Polish
 
 A small, backward-compatible minor release focused on the **read-only dashboard**,

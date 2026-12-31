@@ -1,9 +1,17 @@
-// Types mirror the AnchorPrune v0.4 FastAPI response shapes exactly.
+// Types mirror the AnchorPrune FastAPI response shapes. Optional fields may be
+// missing from runs stored by an earlier version.
 // The dashboard is read-only: these describe what the API returns, nothing more.
 
 export type AnchorClass = "system" | "domain" | "runtime";
 export type AnchorPriority = "critical" | "high" | "medium" | "low";
-export type AnchorStatus = "approved" | "quarantined" | "expired";
+export type AnchorStatus =
+  | "approved"
+  | "pending_review"
+  | "superseded"
+  | "expired"
+  | "quarantined"
+  | "rejected"
+  | "invalidated";
 export type PruningState = "active" | "compressed" | "quarantined" | "evicted";
 
 export interface Anchor {
@@ -19,6 +27,9 @@ export interface Anchor {
   created_at: string;
   expires?: string | null;
   reason?: string | null;
+  status_reason?: string | null;
+  superseded_by?: string | null;
+  reviewed_by?: string | null;
   metadata?: Record<string, unknown>;
 }
 
@@ -52,6 +63,9 @@ export interface Milestone {
   evidence_refs: string[];
   created_at: string;
   step_index: number;
+  // False once the finding was withdrawn: kept for audit, not composed.
+  active?: boolean;
+  inactive_reason?: string | null;
   metadata?: Record<string, unknown>;
 }
 
@@ -65,6 +79,8 @@ export interface ConflictEdge {
   severity: number;
   critical: boolean;
   reason?: string | null;
+  statement?: string | null;
+  category?: string | null;
 }
 
 // ---- API envelope shapes --------------------------------------------------

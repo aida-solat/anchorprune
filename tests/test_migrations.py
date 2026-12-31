@@ -33,7 +33,12 @@ def test_sqlite_migrations_records_names_and_timestamps():
     rows = conn.execute(
         "SELECT version, name, applied_at FROM schema_migrations ORDER BY version"
     ).fetchall()
-    assert [r[1] for r in rows] == ["initial", "add_indexes", "add_version_metadata"]
+    assert [r[1] for r in rows] == [
+        "initial",
+        "add_indexes",
+        "add_version_metadata",
+        "add_state_version",
+    ]
     assert all(r[2] for r in rows)  # applied_at not empty
 
 

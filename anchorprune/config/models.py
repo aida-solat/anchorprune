@@ -10,7 +10,7 @@ model, randomness, or the network.
 from __future__ import annotations
 
 from enum import Enum
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -72,7 +72,11 @@ class EmbeddingsConfig(BaseModel):
 
 
 class RuntimeConfig(BaseModel):
+    # Applied only when set explicitly; otherwise the domain profile decides.
     token_budget: int = 32000
+    output_reserve: int = Field(default=0, ge=0)
+    # "heuristic" is offline. "provider" counts with the configured LLM provider.
+    token_counter: Literal["heuristic", "provider"] = "heuristic"
     deterministic_benchmark_mode: bool = True
 
 

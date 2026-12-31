@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from anchorprune.anchors.registry import HybridAnchorRegistry
+from pydantic import ValidationError
+
 from anchorprune.config import build_runtime
 from anchorprune.config.resolve import resolve_config
 from anchorprune.core.runtime import AnchorPruneRuntime
+from anchorprune.errors import SerializationError
 from anchorprune.storage.serialization import graph_from_dict
 
 # Re-exported for backward compatibility; the canonical implementation now lives
@@ -48,10 +50,13 @@ class RuntimeService:
 
         config = resolve_config(config_name, domain=domain)
         runtime = build_runtime(config)
-        runtime.graph = graph_from_dict(snapshot_state["graph"])
-        if "metrics" in snapshot_state:
-            runtime.metrics = dict(snapshot_state["metrics"])
-        runtime.registry = HybridAnchorRegistry.from_anchors(
-            list(runtime.graph.anchors.values())
-        )
+        try:
+            graph = graph_from_dict(snapshot_state["graph"])
+        except (KeyError, ValidationError) as exc:
+            # The stored state is at fault, not the request that asked for it.
+            raise SerializationError(
+                "The stored state of this run cannot be read.",
+                details={"reason": str(exc)[:500]},
+            ) from exc
+        runtime.restore(graph, snapshot_state.get("metrics"))
         return runtime

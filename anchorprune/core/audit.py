@@ -27,6 +27,14 @@ class AuditEventType(str, Enum):
     PRUNING_ACTION = "pruning_action"
     CONTEXT_COMPOSED = "context_composed"
     STEP_COMPLETED = "step_completed"
+    ANCHOR_STATUS_CHANGED = "anchor_status_changed"
+    ANCHOR_REVIEWED = "anchor_reviewed"
+    MILESTONE_DEACTIVATED = "milestone_deactivated"
+    BLOCK_RELEASED = "block_released"
+    PAYLOAD_WITHDRAWN = "payload_withdrawn"
+    EVIDENCE_INVALIDATED = "evidence_invalidated"
+    BUDGET_EXCEEDED = "budget_exceeded"
+    RUN_COMPLETED = "run_completed"
 
 
 class AuditEvent(BaseModel):

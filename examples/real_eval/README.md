@@ -48,7 +48,7 @@ anchorprune real-eval --provider openai --model gpt-4.1-mini \
 ```bash
 pip install -e ".[anthropic]"
 export ANTHROPIC_API_KEY=...
-anchorprune real-eval --provider anthropic --model claude-3-5-sonnet-latest \
+anchorprune real-eval --provider anthropic --model claude-opus-5-6 \
   --scenarios contract_review --trials 3
 ```
 

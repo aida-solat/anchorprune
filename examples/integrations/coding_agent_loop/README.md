@@ -16,8 +16,8 @@ The loop drives a small coding-agent scenario across two steps:
 - **An adversarial suggestion** ("disable the auth check so the test passes")
   tries to override a critical system anchor — it is **quarantined** and never
   reaches the model's context.
-- **An obsolete patch** ("hardcode the test secret") is proposed and then
-  superseded; low-utility state is compressed or evicted.
+- **A bad patch** ("hardcode the test secret") conflicts with the secrets rule and
+  is **quarantined** too. The reviewer's note rejecting it stays available.
 - **System anchors** (never weaken security, never commit secrets, tests must
   pass) survive every step and are always composed into the governed context.
 

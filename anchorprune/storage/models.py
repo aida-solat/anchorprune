@@ -31,6 +31,20 @@ class RunRecord:
     metadata: Dict[str, Any] = field(default_factory=dict)
     created_at: str = field(default_factory=now_iso)
     updated_at: str = field(default_factory=now_iso)
+    # Increases by one with every committed change to the run's state.
+    state_version: int = 0
+
+
+@dataclass
+class IdempotencyRecord:
+    """The stored response of a request that carried an idempotency key."""
+
+    scope: str
+    key: str
+    run_id: str
+    request_hash: str
+    response: Dict[str, Any]
+    created_at: str = field(default_factory=now_iso)
 
 
 @dataclass

@@ -50,6 +50,8 @@ class RunResponse(BaseModel):
     metadata: Dict[str, Any] = Field(default_factory=dict)
     created_at: str
     updated_at: str
+    # Send this back as ``expected_version`` to refuse a write on newer state.
+    state_version: int = 0
 
 
 class RunListResponse(BaseModel):
@@ -73,8 +75,9 @@ class DeleteRunResponse(BaseModel):
 class AddPayloadRequest(BaseModel):
     block_type: str = "tool_output"
     content: str
-    decision_impact: float = 0.0
+    decision_impact: float = Field(0.0, ge=0.0, le=1.0)
     metadata: Dict[str, Any] = Field(default_factory=dict)
+    expected_version: Optional[int] = Field(None, ge=0)
 
 
 class AddPayloadResponse(BaseModel):
@@ -88,6 +91,7 @@ class AddPayloadResponse(BaseModel):
 
 class RunStepRequest(BaseModel):
     instruction: str
+    expected_version: Optional[int] = Field(None, ge=0)
 
 
 class StepMetrics(BaseModel):
@@ -103,6 +107,21 @@ class RunStepResponse(BaseModel):
     state_summary: Dict[str, int]
     pruning_summary: Dict[str, int]
     metrics: StepMetrics
+    state_version: int = 0
+
+
+# ---- review ---------------------------------------------------------------
+
+
+class ReviewAnchorRequest(BaseModel):
+    approve: bool
+    reviewer: str = Field(min_length=1, max_length=200)
+    note: str = Field("", max_length=2000)
+
+
+class ReleaseBlockRequest(BaseModel):
+    reviewer: str = Field(min_length=1, max_length=200)
+    note: str = Field("", max_length=2000)
 
 
 # ---- state / audit / metrics ---------------------------------------------

@@ -21,10 +21,10 @@ Use the read-only dashboard to inspect a run saved by the local FastAPI service.
 | Tab            | Shows                                                           |
 | -------------- | --------------------------------------------------------------- |
 | **Graph**      | Grouped governed-state graph (anchors → milestones → payload)   |
-| **Anchors**    | Class/type/priority/weight/status + class & critical filters    |
+| **Anchors**    | Class/type/priority/weight/status; inactive anchors stay listed |
 | **Payloads**   | Block type, pruning state, utility, tokens + state/flag filters |
-| **Quarantine** | Quarantined blocks + conflict edges (the governance story)      |
-| **Milestones** | Retained reasoning checkpoints with linkage counts              |
+| **Quarantine** | Quarantined blocks, the statement that conflicted, its category |
+| **Milestones** | Reasoning checkpoints; withdrawn ones carry the reason          |
 | **Audit**      | Expandable event timeline (raw JSON per event)                  |
 | **Metrics**    | Context growth, token usage, state counts, pruning breakdown    |
 
@@ -44,9 +44,9 @@ resolve to real nodes). The UI never infers linkage.
 ## Panels
 
 Each panel is a pure view over one slice of the `GET /runs/{id}/state`,
-`/audit`, or `/metrics` response. The **Quarantine** panel is the key demo
-surface: it shows payloads the Anchor Governor blocked from the decision context
-and the conflict edges (including critical hard gates) that caused it.
+`/audit`, or `/metrics` response. The **Quarantine** panel shows
+payloads the Anchor Governor blocked from the decision context, and the conflict
+edges (including critical hard gates) with the rule behind each one.
 
 ## Metrics
 
@@ -89,6 +89,11 @@ To point the dashboard at a different API, set this in `dashboard/.env.local` be
 ```bash
 NEXT_PUBLIC_ANCHORPRUNE_API_URL=http://127.0.0.1:8000
 ```
+
+Stop `npm run dev` before you run `npm run build`. Both write to `dashboard/.next`,
+and building while the dev server runs makes its pages fail with a missing-module
+error. If that happens, stop the dev server, delete `dashboard/.next`, and start it
+again.
 
 Verification:
 

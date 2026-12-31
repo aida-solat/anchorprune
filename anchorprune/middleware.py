@@ -60,6 +60,9 @@ class GovernedContext:
     dropped_block_ids: List[str] = field(default_factory=list)
     sections: List[str] = field(default_factory=list)
     state_summary: Dict[str, int] = field(default_factory=dict)
+    token_accuracy: str = "heuristic"
+    # Every optional item left out for budget reasons, with its size.
+    dropped: List[Dict[str, Any]] = field(default_factory=list)
 
     def __str__(self) -> str:  # so `llm(str(ctx))` and logging just work
         return self.prompt
@@ -170,6 +173,8 @@ class AnchorPruneMiddleware:
             dropped_block_ids=list(composed.dropped_block_ids),
             sections=list(composed.sections),
             state_summary=runtime.graph.summary(),
+            token_accuracy=composed.token_accuracy,
+            dropped=[d.model_dump() for d in composed.dropped],
         )
 
     def after_model_call(
@@ -228,8 +233,7 @@ class AnchorPruneMiddleware:
     @staticmethod
     def _ingest_payload(runtime: AnchorPruneRuntime, spec: PayloadSpec) -> PayloadBlock:
         if isinstance(spec, PayloadBlock):
-            runtime.graph.add_payload_block(spec)
-            return spec
+            return runtime.adopt_block(spec)
         if isinstance(spec, str):
             return runtime.add_payload(spec, PayloadBlockType.TOOL_OUTPUT)
 

@@ -5,8 +5,9 @@ into anchor/payload/milestone tables. v0.9 adds an explicit, ordered migration
 system (no Alembic) so schema changes are tracked in a ``schema_migrations``
 table and applied exactly once.
 
-    Migrations are additive and idempotent. Re-running ``apply_schema`` /
-    ``run_migrations`` on an up-to-date database is a no-op.
+    Migrations are additive. Each one runs in its own transaction together with
+    its ``schema_migrations`` row, so a failure leaves neither behind. Re-running
+    ``apply_schema`` / ``run_migrations`` on an up-to-date database is a no-op.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Dict, List
+from typing import Any, Dict, Iterator, List
 
 _MIGRATIONS_TABLE = """
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -86,6 +87,24 @@ CREATE TABLE IF NOT EXISTS db_metadata (
 );
 """
 
+# 004 — optimistic concurrency and request de-duplication.
+_M004_ADD_STATE_VERSION = """
+ALTER TABLE runs ADD COLUMN state_version INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+    scope TEXT NOT NULL,
+    key TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    response_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (scope, key),
+    FOREIGN KEY(run_id) REFERENCES runs(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_idempotency_keys_run ON idempotency_keys(run_id);
+"""
+
 
 @dataclass(frozen=True)
 class Migration:
@@ -98,6 +117,7 @@ MIGRATIONS: List[Migration] = [
     Migration(1, "initial", _M001_INITIAL),
     Migration(2, "add_indexes", _M002_ADD_INDEXES),
     Migration(3, "add_version_metadata", _M003_ADD_VERSION_METADATA),
+    Migration(4, "add_state_version", _M004_ADD_STATE_VERSION),
 ]
 
 
@@ -106,7 +126,22 @@ def _now_iso() -> str:
 
 
 def _ensure_migrations_table(conn: sqlite3.Connection) -> None:
-    conn.executescript(_MIGRATIONS_TABLE)
+    conn.execute(_MIGRATIONS_TABLE)
+
+
+def _statements(sql: str) -> Iterator[str]:
+    """Split a script. ``executescript`` would commit the open transaction."""
+
+    buffer = ""
+    for part in sql.split(";")[:-1]:
+        buffer += part + ";"
+        # A semicolon inside a string or trigger body does not end a statement.
+        if sqlite3.complete_statement(buffer):
+            yield buffer
+            buffer = ""
+    buffer += sql.rpartition(";")[2]
+    if buffer.strip():
+        yield buffer
 
 
 def applied_versions(conn: sqlite3.Connection) -> List[int]:
@@ -126,12 +161,23 @@ def run_migrations(conn: sqlite3.Connection) -> List[int]:
     for migration in MIGRATIONS:
         if migration.version in done:
             continue
-        conn.executescript(migration.sql)
-        conn.execute(
-            "INSERT INTO schema_migrations (version, name, applied_at) "
-            "VALUES (?, ?, ?)",
-            (migration.version, migration.name, _now_iso()),
-        )
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            # Another process may have applied it while this one waited.
+            if migration.version in applied_versions(conn):
+                conn.rollback()
+                continue
+            for statement in _statements(migration.sql):
+                conn.execute(statement)
+            conn.execute(
+                "INSERT INTO schema_migrations (version, name, applied_at) "
+                "VALUES (?, ?, ?)",
+                (migration.version, migration.name, _now_iso()),
+            )
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
         newly_applied.append(migration.version)
     # Record the app version that last migrated the DB (best-effort).
     if 3 in done or 3 in newly_applied:
@@ -149,7 +195,7 @@ def run_migrations(conn: sqlite3.Connection) -> List[int]:
     return newly_applied
 
 
-def migration_status(conn: sqlite3.Connection) -> Dict[str, object]:
+def migration_status(conn: sqlite3.Connection) -> Dict[str, Any]:
     """Return current schema version, applied migrations, and pending ones."""
 
     _ensure_migrations_table(conn)

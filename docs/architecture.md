@@ -8,13 +8,14 @@ one-paragraph positioning and the central claim, see [`method.md`](method.md).
 ```mermaid
 flowchart TD
     IN["User goal / documents / tool outputs"] --> BP[Block Parser]
-    BP --> EX[Anchor Candidate Extractor]
+    BP --> CD[Conflict Detector]
+    SYS["System anchors<br/>(immutable)"] --> CD
+    CD -->|hard gate: conflict| Q[(Quarantine)]
+    CD -->|no conflict| EX[Anchor Candidate Extractor]
     EX --> EL[Evidence Linker]
-    EL --> CD[Conflict Detector]
-    CD --> GOV{{Anchor Governor}}
+    EL --> GOV{{Anchor Governor}}
 
-    SYS["System anchors<br/>(immutable)"] --> GOV
-    GOV -->|hard gate: conflict| Q[(Quarantine)]
+    GOV -->|hard gate: conflict| Q
     GOV -->|approve| REG["Hybrid Anchor Registry<br/>System / Domain / Runtime"]
 
     REG --> US[Utility Scorer]
@@ -31,12 +32,17 @@ flowchart TD
 Each agent step runs this loop (`anchorprune/core/runtime.py`,
 `AnchorPruneRuntime.run_step`):
 
-1. Parse new inputs into payload blocks.
-2. Extract candidate anchors and link evidence.
-3. Detect conflicts and pass candidates through the governor.
-4. Score utility and prune the state graph.
-5. Compose a governed context and call the LLM.
-6. Record audit events and metrics.
+1. Check that system anchors are exactly what the host registered, and expire
+   facts whose lifetime has passed.
+2. Screen every live block as a whole against the system anchors. A conflict
+   quarantines the block and withdraws anchors and milestones that rest only on it.
+3. Extract candidate anchors from new or changed blocks, link evidence, and pass
+   them through the governor.
+4. Resolve contradictions between learned facts.
+5. Score utility and prune the state graph.
+6. Compose the context within the token budget, or refuse the step.
+7. Call the LLM, ingest its output as ordinary payload, and screen it.
+8. Record audit events and metrics.
 
 ## Governed State Graph
 
@@ -67,7 +73,39 @@ Anchors come in three classes with different survival rules:
 | **Runtime** | Discovered during the run    | Soft       | Expires at run end       |
 
 The separation is the safety boundary: a model can influence runtime anchors,
-but it cannot promote anything to a system anchor.
+but it cannot promote anything to a system anchor. `register_system_anchor` is the
+only way to add one. The runtime keeps a fingerprint of each and raises
+`SystemAnchorIntegrityError` before a step if any was removed or edited.
+
+### Anchor lifecycle
+
+| Status | Meaning | Reaches the prompt |
+| --- | --- | --- |
+| `approved` | In force | Yes |
+| `pending_review` | Waits for a person, when the domain profile requires review | No |
+| `rejected` | A reviewer declined it; the same statement is not proposed again | No |
+| `quarantined` | Every source block was quarantined | No |
+| `superseded` | A newer fact replaced it | No |
+| `expired` | Its lifetime passed, or the run ended | No |
+| `invalidated` | All its evidence was withdrawn | No |
+
+- **Review.** `review_anchor` is the only way out of `pending_review`. The host must
+  authenticate the reviewer.
+- **Lifetime.** `DomainProfile.anchor_ttl_days` limits facts by type. All time comes
+  from an injectable `clock`.
+- **Replacement.** A domain anchor always wins. Otherwise a newer fact replaces an
+  older one, unless its source has less authority, or equal authority and no
+  evidence where the older fact has some.
+- **Withdrawal.** When a fact is replaced or expires, its sentence is also removed
+  from the source blocks and milestones, and the audit records it. Without that step
+  the old text would still be in the prompt.
+
+Milestones that the governor kept as facts expire and get replaced in the same way.
+
+Most tool results score too low to become facts. For those, one rule applies: a newer
+tool report withdraws an older tool report that states the opposite with the same names
+and numbers ("the login test failed", then "the login test passed"). A report with
+evidence is not withdrawn by one without. Model output never withdraws a tool report.
 
 ## Anchor Governor
 
@@ -98,15 +136,37 @@ Supporting modules:
   override cues).
 - `anchors/weighting.py` — authority ladder, freshness sensitivity by anchor
   type, and the weighting equation.
-- `conflicts/detector.py` — override-attempt and polarity-conflict detection.
+- `conflicts/detector.py`, `conflicts/statements.py`, `conflicts/lexicon.py` —
+  conflict detection (see below).
 - `evidence/linker.py`, `evidence/scorer.py` — evidence linking and reliability.
+
+## Conflict detection
+
+`conflicts/statements.py` classifies each clause of a statement against an anchor.
+It finds the verb or state that would weaken or uphold a control, checks that the
+control is the anchor's subject, and counts the negations and rejections around it.
+
+| Conflict | Benign |
+| --- | --- |
+| `actionable_override`: "disable the auth check" | `restated_rule`: "never disable the auth check" |
+| `contradiction`: "approval is not required" | `rejected_action`: "we refused to disable the auth check" |
+| `ambiguous`: weakening language in an unclear frame | `hypothetical`: "what if we disabled the auth check?" |
+| | `security_preserving`, `unrelated` |
+
+Quotation is never an exemption: a quoted override that nobody rejects is a
+conflict. One conflicting clause is enough. The word lists are English, and misses
+are common; see the [measured limits](claims.md#measured-detection-limits).
+
+An optional semantic detector (`conflict_detector=`) can lower a candidate's score.
+It can neither trigger nor lift the hard gate.
 
 ## Anchor-Aware Pruner
 
 `anchorprune/pruning/pruner.py` — `AnchorAwarePruner`; utility in
 `pruning/utility.py`; compression in `pruning/compression.py`.
 
-The pruner decides each payload block's fate, in priority order:
+The pruner first evicts older copies of identical blocks. It then decides each
+block's fate, in priority order:
 
 1. **Preserve** — linked to a critical/system anchor (non-evictable).
 2. **Quarantine** — flagged as conflicting or an override attempt.
@@ -127,9 +187,32 @@ system_anchors → domain_anchors → runtime_anchors → milestones
 → active_payload → goal → step_instruction → output_schema
 ```
 
-Critical system anchors are always included. Remaining sections are filled by
-utility under the domain token budget; quarantined and evicted blocks are never
-composed. This is where "what is allowed to matter" is enforced.
+System anchors, domain anchors, the goal, the instruction and the output schema are
+**mandatory**. If they do not fit `token_budget - output_reserve`, the composer
+raises `ContextBudgetExceededError` and the step does not run. Runtime anchors,
+milestones and payload are **optional** and are left out in reverse order. A long
+block is shortened before it is dropped. Every omission is listed with a reason in
+`ComposedContext.dropped` and in the audit log. Quarantined and evicted blocks are
+never composed. Untrusted text is indented so that it cannot imitate a section
+heading.
+
+Counting is pluggable (`core/tokens.py`). The default is a deterministic offline
+estimate that accounts for non-Latin text. `TiktokenCounter` uses OpenAI's tokenizer,
+and `runtime.token_counter: provider` asks the configured provider. Every counter
+states its `accuracy`, and none claims to be exact.
+
+## Design trade-offs
+
+| Decision | Reason | Cost |
+| --- | --- | --- |
+| The gate is separate from the score | If a conflict were one weighted term, enough evidence or relevance could outvote a rule | A false positive cannot be outvoted either. A person must release it |
+| The gate is deterministic | The same input gives the same decision, with a named reason, and model output cannot argue its way through | It understands only its vocabulary |
+| A semantic detector may add a penalty but never gate | A model's judgment must not decide what governs the model | It cannot rescue a missed override |
+| Quoted text gets no exemption | Otherwise any override could be wrapped in quotes | Some harmless quotes are blocked |
+| Unclear weakening language counts as a conflict | A missed override costs more than a blocked sentence | It adds to the false positive rate |
+| A step whose rules do not fit is refused | Dropping a rule silently is the failure this project exists to prevent | The caller must handle an error |
+| Writes check a version instead of holding a lock | A lock would be held for the whole model call | The losing writer gets `409` after its call was already made |
+| One JSON snapshot per step in SQLite | Simple, lossless and easy to inspect | Not suited to many writers or very large runs |
 
 ## Audit Log + Metrics
 

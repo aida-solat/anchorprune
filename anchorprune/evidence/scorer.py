@@ -18,10 +18,14 @@ def score_evidence_strength(
     """Strength of supporting evidence in [0, 1].
 
     Combines the strongest source reliability with a small bonus for multiple
-    corroborating references.
+    corroborating references. Invalidated evidence contributes nothing.
     """
 
-    ids = [i for i in evidence_ref_ids if i in evidence_index]
+    ids = [
+        i
+        for i in evidence_ref_ids
+        if i in evidence_index and not evidence_index[i].invalidated
+    ]
     if not ids:
         return 0.0
     reliabilities = sorted(

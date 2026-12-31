@@ -21,13 +21,21 @@ export function MilestonesPanel({ milestones }: { milestones: Milestone[] }) {
       <p className="text-xs text-muted">
         Retention confidence is a governance heuristic for how strongly a
         milestone should be kept across steps — not the model&apos;s confidence
-        in the final decision.
+        in the final decision. Withdrawn milestones stay here for audit but are
+        no longer shown to the model.
       </p>
       <div className="grid gap-3 md:grid-cols-2">
         {milestones.map((m) => (
           <Card key={m.id} className="flex flex-col gap-2 border-milestone/30">
-            <div className="flex items-center justify-between">
-              <Badge tone="milestone">{m.stage}</Badge>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex flex-wrap gap-2">
+                <Badge tone="milestone">{m.stage}</Badge>
+                {m.active === false ? (
+                  <Badge tone="warn">
+                    withdrawn{m.inactive_reason ? ` · ${m.inactive_reason}` : ""}
+                  </Badge>
+                ) : null}
+              </span>
               <span className="text-xs text-muted">
                 retention confidence {pct(m.confidence)}
               </span>

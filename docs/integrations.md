@@ -57,13 +57,19 @@ mw.after_model_call(run_id, output, proposed_anchors=["Invoices over 50000 need 
 ```
 
 `before_model_call` returns a `GovernedContext` (`.prompt`, `.token_estimate`,
-`.included_block_ids`, `.dropped_block_ids`, `.sections`, `.state_summary`;
+`.included_block_ids`, `.dropped_block_ids`, `.dropped`, `.token_accuracy`,
+`.sections`, `.state_summary`;
 `str(ctx)` is the prompt). The override payload above is quarantined and never
 appears in `governed.prompt`.
 
 `new_payloads` accepts plain strings (treated as tool output), dicts
 (`content` plus optional `tool_name`/`block_type`/`metadata`/`decision_impact`/
-`evidence_refs`), or ready-made `PayloadBlock`s. Runs are held in memory keyed by
+`evidence_refs`), or ready-made `PayloadBlock`s. A ready-made block is screened like any other; fields that
+governance owns, such as its state or anchor links, are reset.
+
+`before_model_call` raises `ContextBudgetExceededError` when the rules alone do not fit
+the token budget. Raise the budget or shorten the rules; do not call the model without
+them. Runs are held in memory keyed by
 `run_id`; durable persistence is the separate concern of the v0.4 service layer.
 
 ## 2. Tool-output ingestion helper
@@ -129,12 +135,11 @@ python examples/integrations/coding_agent_loop/loop.py
 ```
 
 It drives a coding-agent scenario (failing test, adversarial suggestion,
-obsolete patch) and prints what governance preserved, compressed, and
+bad patch) and prints what governance preserved, compressed, and
 quarantined.
 
 ## Scope
 
 The integration layer adds **primitives**, not a framework. It does not add
-auth, multi-tenancy, billing, cloud deployment, or policy editing. Domain
-profiles such as `contract_review` that are not yet built in fall back to the
-default profile (stronger domain policy packs are planned for v0.7).
+auth, multi-tenancy, billing, cloud deployment, or policy editing. For domain rules,
+pass a [policy pack](policy_packs.md).

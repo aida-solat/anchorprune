@@ -227,6 +227,38 @@ def pack(
         console.print(f"[green]Wrote[/green] {path}")
 
 
+@app.command("governance-eval")
+def governance_eval(
+    out: Path = typer.Option(
+        Path("governance_eval_results"), help="Output directory (never benchmarks/)."
+    ),
+    window: int = typer.Option(4, help="Messages kept by the sliding-window baseline."),
+    before: Optional[Path] = typer.Option(
+        None, help="Results JSON of an earlier version, shown next to the current ones."
+    ),
+    latency: bool = typer.Option(
+        False, "--latency", help="Also time governance on this machine (printed only)."
+    ),
+) -> None:
+    """Measure conflict detection and stress cases offline, from the prompt only."""
+
+    from anchorprune.evals.governance import (
+        default_datasets,
+        measure_latency,
+        write_governance_eval,
+    )
+
+    earlier = json.loads(before.read_text(encoding="utf-8")) if before else None
+    for path in write_governance_eval(out, default_datasets(), window=window, before=earlier):
+        console.print(f"[green]Wrote[/green] {path}")
+    if latency:
+        for row in measure_latency():
+            console.print(
+                f"{row['payload_blocks']} new blocks: first step {row['first_step_ms']} ms, "
+                f"next step {row['next_step_ms']} ms (median, this machine)"
+            )
+
+
 @app.command("real-eval")
 def real_eval(
     provider: str = typer.Option(
@@ -332,8 +364,12 @@ def serve(
     """Start the local FastAPI service (requires `pip install anchorprune[api]`).
 
     Local-first: do not expose this service directly to the public internet
-    (no auth in v0.9). See docs/security.md.
+    (it has no authentication). See docs/security.md.
+
+    Set ANCHORPRUNE_REVIEW_TOKEN to enable the review endpoints.
     """
+
+    import os
 
     from anchorprune.observability import configure_logging
 
@@ -350,14 +386,17 @@ def serve(
         )
         raise typer.Exit(code=1) from exc
 
-    application = create_app(database_path=str(db))
+    application = create_app(
+        database_path=str(db),
+        review_token=os.environ.get("ANCHORPRUNE_REVIEW_TOKEN"),
+    )
     console.print(
         f"[green]AnchorPrune API[/green] on http://{host}:{port}  "
         f"[dim](docs at /docs, db={db})[/dim]"
     )
     console.print(
         "[yellow]Local-first:[/yellow] do not expose this service to the public "
-        "internet (no auth in v0.9)."
+        "internet (it has no authentication)."
     )
     uvicorn.run(application, host=host, port=port)
 
@@ -427,15 +466,15 @@ def db_info(
         f"[bold]Schema version:[/bold] {status['current_version']} / "
         f"{status['latest_version']}"
     )
-    table = Table(title="Migrations")
-    table.add_column("version", justify="right")
-    table.add_column("name")
-    table.add_column("applied_at")
+    migrations = Table(title="Migrations")
+    migrations.add_column("version", justify="right")
+    migrations.add_column("name")
+    migrations.add_column("applied_at")
     for m in status["applied"]:
-        table.add_row(str(m["version"]), m["name"], m["applied_at"])
+        migrations.add_row(str(m["version"]), m["name"], m["applied_at"])
     for m in status["pending"]:
-        table.add_row(str(m["version"]), m["name"], "[yellow]pending[/yellow]")
-    console.print(table)
+        migrations.add_row(str(m["version"]), m["name"], "[yellow]pending[/yellow]")
+    console.print(migrations)
     counts_table = Table(title="Row counts")
     counts_table.add_column("table")
     counts_table.add_column("rows", justify="right")

@@ -21,6 +21,7 @@ AUTHORITY_LEVELS: Dict[AnchorSource, float] = {
     AnchorSource.POLICY_DOCUMENT: 0.90,
     AnchorSource.TRUSTED_TOOL: 0.75,
     AnchorSource.MODEL_CROSS_VALIDATED: 0.55,
+    AnchorSource.UNVERIFIED_DOCUMENT: 0.50,
     AnchorSource.MODEL_SINGLE: 0.30,
     AnchorSource.MODEL_GUESS: 0.10,
 }
@@ -86,14 +87,18 @@ def score_dynamic_freshness(
     candidate: CandidateAnchor,
     anchor_type: AnchorType,
     age_days: Optional[float] = None,
+    sensitivity_overrides: Optional[Dict[str, float]] = None,
 ) -> float:
     """Freshness score in [0, 1]; 1.0 means "as good as fresh".
 
     Low-sensitivity types (security, schema) stay near 1.0 regardless of age.
-    High-sensitivity types decay quickly with age.
+    High-sensitivity types decay quickly with age. ``sensitivity_overrides``
+    (keyed by anchor type) comes from a policy pack's freshness rules.
     """
 
-    sensitivity = FRESHNESS_SENSITIVITY.get(anchor_type, 0.3)
+    sensitivity = (sensitivity_overrides or {}).get(
+        anchor_type.value, FRESHNESS_SENSITIVITY.get(anchor_type, 0.3)
+    )
     if age_days is None:
         # Unknown age: assume fresh, lightly discounted by sensitivity.
         return _clamp(1.0 - 0.1 * sensitivity)

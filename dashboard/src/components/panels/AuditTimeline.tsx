@@ -16,6 +16,7 @@ const EVENT_TONE: Record<string, BadgeTone> = {
   pruning_action: "warn",
   context_composed: "ok",
   step_completed: "milestone",
+  budget_exceeded: "danger",
 };
 
 function reasonOf(payload: Record<string, unknown>): string {
